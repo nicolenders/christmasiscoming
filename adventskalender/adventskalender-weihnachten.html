@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Weihnachts-Adventskalender</title>
+  <style>
+    :root {
+      --red: #b3002d;
+      --dark-red: #7a001f;
+      --gold: #f7d778;
+      --green: #0f5132;
+      --bg: #08111b;
+      --white: #fdfdfd;
+      --shadow-soft: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      height: 100vh;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+
+      /* Weihnachtliches Hintergrundbild + Overlay */
+      background-color: #020308;
+      background-image:
+        linear-gradient(180deg, rgba(0,0,0,0.65), rgba(0,0,0,0.85)),
+        url("https://images.unsplash.com/photo-1513628253939-010e64ac66cd?auto=format&fit=crop&w=1920&q=80");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      position: relative;
+      z-index: 2; /* über den Zuckerstangen */
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 0 0 8px rgba(247,215,120,0.7);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #d5e2ff;
+    }
+
+    .subline {
+      margin-top: 3px;
+      font-size: 0.8rem;
+      color: #9bb3ff;
+    }
+
+    .calendar {
+      padding: 14px;
+      background: linear-gradient(135deg, rgba(16,54,27,0.9), rgba(58,17,31,0.9));
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(247,215,120,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .calendar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.25) 0, transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(255,255,255,0.15) 0, transparent 45%),
+        radial-gradient(circle at 30% 80%, rgba(255,255,255,0.2) 0, transparent 45%);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .calendar-inner {
+      display: grid;
+  grid-template-columns: repeat(6, minmax(90px, 1fr));
+  gap: 12px;
+    }
+
+    .door {
+      position: relative;
+      background: linear-gradient(145deg, var(--red), var(--dark-red));
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      height: 80px; /* etwas kompakter, damit alles auf den Screen passt */
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.18s ease-out,
+        box-shadow 0.18s ease-out,
+        background 0.3s ease-out,
+        border-color 0.3s ease-out,
+        opacity 0.15s ease-out;
+      overflow: hidden;
+    }
+
+    .door span {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.7);
+      z-index: 2;
+    }
+
+    .door::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.25), transparent 40%, rgba(0,0,0,0.35));
+      opacity: 0.75;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .door:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+    }
+
+    .door.locked {
+      background: linear-gradient(145deg, #3b3f4a, #20232b);
+      cursor: not-allowed;
+      opacity: 0.7;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    }
+
+    .door.locked span {
+      color: #9aa0b8;
+      text-shadow: none;
+    }
+
+    .door.locked::before {
+      opacity: 0.3;
+    }
+
+    .door.opened {
+      background: linear-gradient(145deg, #0f5132, #06311f);
+      border-color: rgba(247,215,120,0.7);
+    }
+
+    .door.opened span {
+      color: #e9fff7;
+    }
+
+    .door.opened::after {
+      content: "★";
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.9rem;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    }
+
+    .info-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #ced6ff;
+      text-align: center;
+    }
+
+    .info-bar strong {
+      color: var(--gold);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: radial-gradient(circle at top, #1b2738, #020611);
+      border-radius: 18px;
+      max-width: 650px;
+      width: 95%;
+      padding: 22px 22px 18px;
+      box-shadow: 0 16px 45px rgba(0,0,0,0.85);
+      border: 1px solid rgba(247,215,120,0.4);
+      position: relative;
+      color: #f4f6ff;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #ffffffcc;
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0 0 4px 8px;
+    }
+
+    .modal-close:hover {
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .modal-body {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .modal-meta {
+      font-size: 0.8rem;
+      color: #9fb0ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-style: italic;
+      font-size: 0.85rem;
+      color: #c7d4ff;
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(247,215,120,0.65);
+      background: linear-gradient(145deg, #23324a, #141c2b);
+      color: var(--gold);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .answer {
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 0.9rem;
+      border-top: 1px dashed rgba(255,255,255,0.2);
+      display: none;
+    }
+
+    .answer.visible {
+      display: block;
+    }
+
+    .answer strong {
+      color: var(--gold);
+    }
+
+    /* Zuckerstangen-Schnee – hier jetzt „schönere“ Candy-Emojis */
+    .candy-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .cane {
+      position: absolute;
+      top: -60px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;            /* Größe der „Zuckerstange“ */
+      transform-origin: center;
+      animation-name: candy-fall;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+    }
+
+    @keyframes candy-fall {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(0, 110vh, 0) rotate(25deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Zuckerstangen-/Süßigkeiten-Schnee -->
+  <div class="candy-container" id="candy-container"></div>
+
+  <div class="container">
+    <header>
+      <h1>Adventskalender</h1>
+      <p>24 weihnachtliche Rätsel – Türchen für Türchen, der Reihe nach.</p>
+      <p class="subline">Beginne mit Türchen <strong>1</strong> – jedes weitere Türchen wird erst geöffnet, wenn das vorherige angesehen wurde.</p>
+    </header>
+
+    <div class="calendar">
+      <div class="calendar-inner" id="calendar-inner">
+        <!-- Türen werden per JS eingefügt -->
+      </div>
+    </div>
+    <p class="info-bar" id="info-bar">
+      Nächstes freigeschaltetes Türchen: <strong>1</strong> &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.
+    </p>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title"></div>
+        <button class="modal-close" id="modal-close" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="hint" id="modal-hint"></div>
+      <div class="answer" id="modal-answer"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="toggle-answer-btn">
+          💡 Lösung einblenden
+        </button>
+        <button class="btn" id="modal-ok-btn">
+          ✔ Türchen schließen
+        </button>
+      </div>
+
+      <div class="modal-meta">
+        <span id="modal-day-label"></span>
+        <span>Merke: Es gibt mehr als eine Art von „Weihnachtslogik“ 🎄</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 24 Rätsel – alle in einem Array
+    const riddles = [
+      {
+        day: 1,
+        title: "Türchen 1 – Das stille Zimmer",
+        text:
+`In einem Zimmer stehen:
+• ein Adventskranz mit vier Kerzen,
+• eine Lichterkette am Fenster,
+• ein Kamin.
+
+Am ersten Advent werden alle vier Kerzen angezündet.
+Zwei Kerzen erlöschen im Laufe des Abends.
+Am nächsten Morgen ist:
+• die Lichterkette ausgeschaltet,
+• der Kamin kalt,
+• aber auf dem Boden liegen keinerlei Wachsreste.
+
+Trotzdem ist sicher: In dieser Nacht hat mindestens eine Kerze ununterbrochen gebrannt.
+
+Wie ist das möglich?`,
+        hint: "Überlege, was mit „Kerze“ gemeint sein kann – und was nicht.",
+        answer: "Es geht nicht nur um Wachs-Kerzen: Mindestens eine „Kerze“ im Kamin (also ein Holzscheit in Kerzenform) oder eine elektrische Kerze hat durchgehend „gebrannt“, ohne Wachs zu hinterlassen."
+      },
+      {
+        day: 2,
+        title: "Türchen 2 – Das vertauschte Geschenk",
+        text:
+`Unter dem Baum liegen drei identische, verschlossene Päckchen.
+Eines enthält Plätzchen (P), eines eine Weihnachtskugel (K),
+eines eine Lichterkette (L).
+
+Jedes Päckchen ist mit einem Zettel beschriftet:
+• „Plätzchen“
+• „Kugel“
+• „Lichterkette“
+
+Der Weihnachtswichtel war allerdings müde und hat alle Beschriftungen vertauscht.
+Kein einziges Päckchen ist korrekt beschriftet.
+
+Du darfst nur EIN Päckchen öffnen.
+
+Mit welchem Päckchen musst du beginnen, um sicher alle drei Inhalte korrekt zuzuordnen –
+und warum?`,
+        hint: "Überlege, welche Information du aus einer einzigen Öffnung maximal gewinnen kannst.",
+        answer: "Man beginnt mit dem Päckchen, auf dem etwas steht, was es auf keinen Fall enthalten kann, z. B. „Plätzchen“. Da alle falsch sind, weißt du: Der tatsächliche Inhalt ist einer der beiden anderen. Aus dieser Info kannst du die restlichen Beschriftungen logisch rückwärts zuordnen."
+      },
+      {
+        day: 3,
+        title: "Türchen 3 – Die schneeverwehte Spur",
+        text:
+`Ein Weihnachtsmann stapft durch den frischen Schnee zu einem Haus.
+Seine Fußspuren führen zu einer Tür – aber keine führt wieder zurück.
+Im Haus ist niemand zu sehen, es gibt keine anderen Spuren.
+
+Dennoch ist klar: Er ist nicht im Haus geblieben.
+
+Wie kann das sein?`,
+        hint: "Denk dreidimensional, nicht nur an den Boden.",
+        answer: "Der Weihnachtsmann wurde z. B. mit einem Schlitten vom Dach (Schornstein) abgeholt oder ist mit einem Seil nach oben gezogen worden – daher gibt es keine Rück-Spuren im Schnee am Boden."
+      },
+      {
+        day: 4,
+        title: "Türchen 4 – Die drei Tassen Kakao",
+        text:
+`In der Küche stehen drei identische Tassen mit heißem Kakao.
+Alle sind gleich voll, gleich warm, gleich groß.
+
+• Tasse A steht direkt neben dem leicht geöffneten Fenster.
+• Tasse B steht auf dem Herd, der ausgeschaltet ist.
+• Tasse C steht mitten im Raum.
+
+Nach einer Stunde misst du die Temperaturen.
+Du stellst fest: Zwei Tassen sind genau gleich warm,
+eine ist deutlich kälter.
+
+Welche Tasse ist mit großer Wahrscheinlichkeit kälter – und warum ist die Antwort
+nicht so banal, wie sie wirkt?`,
+        hint: "Denke auch daran, was Luftbewegung mit Wärme macht.",
+        answer: "Tasse A am Fenster ist am kältesten, da die Luftbewegung und die kältere Außenluft sie stärker abkühlt. Nicht trivial ist, dass man zunächst denken könnte, alle Raumtassen gleichen sich an – aber Konvektion am Fenster sorgt für einen deutlichen Unterschied."
+      },
+      {
+        day: 5,
+        title: "Türchen 5 – Der geheimnisvolle Wunschzettel",
+        text:
+`Auf einem Wunschzettel stehen nur vier Zeilen:
+
+1. „Ich will nichts, was man einpacken kann.“
+2. „Ich will nichts, was man sehen kann.“
+3. „Ich will etwas, das man teilen kann.“
+4. „Ich will etwas, das mehr wird, wenn man es verschenkt.“
+
+Was wünscht sich das Kind?`,
+        hint: "Es ist sehr weihnachtlich – aber hat keinen Preis.",
+        answer: "Das Kind wünscht sich Liebe / Freude / Zeit miteinander – also etwas Immaterielles, das mehr wird, wenn man es weitergibt."
+      },
+      {
+        day: 6,
+        title: "Türchen 6 – Die vier Kerzen diskutieren",
+        text:
+`Vier Kerzen auf dem Adventskranz sprechen miteinander:
+
+• Die erste sagt: „Ich heiße FRIEDEN. Viele glauben nicht mehr an mich.“
+• Die zweite sagt: „Ich heiße GLAUBE. Viele verlassen sich nur noch auf Zahlen.“
+• Die dritte sagt: „Ich heiße LIEBE. Viele sind zu beschäftigt für mich.“
+• Die vierte schweigt lange – und erlischt dann nicht.
+
+Wie heißt die vierte Kerze – und warum erlischt sie nicht?`,
+        hint: "Das ist ein klassisches Symbolrätsel – mit Adventsbezug.",
+        answer: "Die vierte Kerze heißt HOFFNUNG. Sie erlischt nicht, weil die Idee ist, dass aus Hoffnung alle anderen Flammen wieder entzündet werden können."
+      },
+      {
+        day: 7,
+        title: "Türchen 7 – Das Uhrzeiten-Rätsel",
+        text:
+`Am Heiligabend sagt jemand:
+„In genau 2 Stunden ist es so lange her, dass es 20 Uhr war,
+wie es dann noch dauert, bis Mitternacht.“
+
+Zu welchem Zeitpunkt wurde dieser Satz gesagt?`,
+        hint: "Nutze eine Zahlengerade zwischen 20:00 und 24:00 Uhr.",
+        answer: "Es ist 22 Uhr. In 2 Stunden ist es 24 Uhr. Um 22 Uhr ist es 2 Stunden her, dass es 20 Uhr war und gleichzeitig 2 Stunden bis Mitternacht – die Bedingung ist erfüllt."
+      },
+      {
+        day: 8,
+        title: "Türchen 8 – Der verschwundene Plätzchenteller",
+        text:
+`Drei Geschwister sitzen am Weihnachtstisch.
+Auf dem Teller liegen 12 Plätzchen.
+
+• Jedes Kind nimmt sich abwechselnd genau 1 oder 2 Plätzchen.
+• Niemand lässt aus.
+• Wenn der Teller leer ist, endet das Spiel.
+• Das jüngste Kind beginnt.
+
+Die Kinder wollen, dass das jüngste Kind das letzte Plätzchen nehmen darf.
+Welche Strategie muss es verfolgen?`,
+        hint: "Denke rückwärts: Welche Restmengen sind „gewonnen“?",
+        answer: "Es muss dafür sorgen, dass nach seinem Zug immer eine durch 3 teilbare Anzahl übrig bleibt. Start bei 12: Nimmt es 2, bleiben 10 – schlecht. Nimmt es 1, bleiben 11. Egal was die anderen tun (1 oder 2), kann es immer wieder auf eine durch 3 teilbare Zahl zurückführen. So landet das letzte Plätzchen wieder bei ihm."
+      },
+      {
+        day: 9,
+        title: "Türchen 9 – Der Weihnachtsbaum im Spiegel",
+        text:
+`Ein Weihnachtsbaum steht vor einem großen Spiegel.
+Am Baum hängen nur Kugeln in Rot (R) und Gold (G).
+Von vorne siehst du das Muster von oben nach unten:
+R – G – G – R – G – R
+
+Im Spiegel scheint sich das Muster zu ändern.
+Du siehst:
+R – R – G – R – G – G
+
+Der Spiegel ist ein gewöhnlicher Wandspiegel.
+Es wird nichts bewegt.
+
+Wie kann es sein, dass das Muster im Spiegel anders aussieht?`,
+        hint: "Der Trick liegt in deiner Perspektive, nicht im Spiegel.",
+        answer: "Du hast den Baum im Original von der einen Seite gesehen und im Spiegel von der anderen Seite (Rückseite), wo die Kugeln anders angeordnet sind. Der Spiegel zeigt die Rückseite, daher wirkt das Muster anders."
+      },
+      {
+        day: 10,
+        title: "Türchen 10 – Die Geschenke-Kombination",
+        text:
+`Du möchtest für drei Personen Geschenke kaufen:
+eine Kerze (K), ein Buch (B) und einen Schal (S).
+
+Du weißt:
+• Niemand bekommt sein Lieblingsgeschenk.
+• Die Person, die Kerzen liebt, bekommt den Schal.
+• Die Person, die Bücher liebt, bekommt nicht das Buch.
+• Die Person, die Schals liebt, bekommt nicht den Schal.
+
+Es gibt:
+• Anna, die Bücher liebt.
+• Ben, der Schals liebt.
+• Clara, die Kerzen liebt.
+
+Wer bekommt was?`,
+        hint: "Schreibe eine kleine Tabelle: Person – liebt – bekommt.",
+        answer: "Clara liebt Kerzen und bekommt den Schal. Ben liebt Schals und kann weder Schal noch Lieblingsgeschenk bekommen → er bekommt das Buch. Anna liebt Bücher und kann ihr Lieblingsgeschenk nicht bekommen → sie bekommt die Kerze."
+      },
+      {
+        day: 11,
+        title: "Türchen 11 – Die drei Sterne am Himmel",
+        text:
+`Am Winterhimmel siehst du drei besonders helle „Weihnachtssterne“.
+
+Ein Astronom sagt:
+„Einer davon ist kein Stern, einer ist kein Planet
+und einer ist weder Stern noch Planet.“
+
+Was kann damit gemeint sein?`,
+        hint: "Denke an andere Himmelskörper oder Objekte.",
+        answer: "Einer ist ein Stern, einer ein Planet, einer z. B. ein ferngesteuertes Flugzeug/Satellit/Raumstation. Dann stimmt: Einer ist kein Stern (Planet), einer kein Planet (Stern), einer weder Stern noch Planet (z. B. ISS)."
+      },
+      {
+        day: 12,
+        title: "Türchen 12 – Die geheimnisvolle Zahl an der Tür",
+        text:
+`An einer weihnachtlich geschmückten Haustür steht eine Zahl:
+
+„XII + ? = XXV“
+
+Darunter hat jemand heimlich ein weiteres Zeichen gemalt: „🎄“.
+
+Du weißt:
+• Die Gleichung ist korrekt.
+• Das Symbol 🎄 ist kein mathematisches Zeichen – aber es hilft.
+
+Welche Zahl verbirgt sich hinter dem „?“ – und was hat das Symbol damit zu tun?`,
+        hint: "Denke an Weihnachten und römische Zahlen.",
+        answer: "XII ist 12, XXV ist 25 → ? = 13. Das Symbol 🎄 deutet auf den 24.12. bzw. Weihnachtszeit hin – und darauf, dass römische Zahlen gelesen werden sollen. Also: 25 − 12 = 13."
+      },
+      {
+        day: 13,
+        title: "Türchen 13 – Das Geschenkpapier-Rätsel",
+        text:
+`Du hast genau drei rechteckige Bögen Geschenkpapier,
+alle gleich groß.
+Mit ihnen kannst du:
+
+• genau EIN Buch einpacken,
+• genau EINE Schachtel Plätzchen,
+• genau EIN Brettspiel.
+
+Wenn du aber eines der drei Geschenke austauschst
+(z. B. ein größeres Buch nimmst),
+reicht das Papier insgesamt nicht mehr.
+
+Was sagt dir das über die ursprüngliche Menge an Geschenkpapier?`,
+        hint: "Denke in Flächen, nicht in Stückzahl.",
+        answer: "Die Gesamtfläche der drei Bögen war genau so groß wie die Summe der Verpackungsflächen der drei ursprünglichen Geschenke – ohne Reserven. Schon eine kleine Vergrößerung eines Geschenks reicht, um die Gesamtfläche zu sprengen."
+      },
+      {
+        day: 14,
+        title: "Türchen 14 – Die verschwundene Stunde",
+        text:
+`In der Weihnachtsnacht legt sich Maria um 23:30 Uhr ins Bett.
+Sie stellt ihren analogen Wecker auf 6:30 Uhr.
+In dieser Nacht wird allerdings von Winterzeit auf Sommerzeit umgestellt
+oder umgekehrt (eine Stunde vor oder zurück).
+
+Trotz Uhrenumstellung wacht sie genau richtig zur geplanten Zeit auf.
+
+Wie kann das sein, ohne dass sie den Wecker in der Nacht neu stellt?`,
+        hint: "Wer kümmert sich um die Umstellung – und wer nicht?",
+        answer: "Die Umstellung passiert automatisch im Funknetz, aber der analoge Wecker ist nicht funk- oder funkgesteuert. Sie stellt ihn auf 6:30 „Uhrzeit im Zimmer“, und diese läuft einfach weiter. Die Umstellung betrifft nur andere Uhren, nicht aber den mechanischen Wecker."
+      },
+      {
+        day: 15,
+        title: "Türchen 15 – Die rätselhaften Geschenkbänder",
+        text:
+`Du hast drei Geschenkbänder:
+• Rot: 60 cm
+• Grün: 80 cm
+• Gold: 100 cm
+
+Du willst damit drei identische Schleifen binden,
+ohne etwas zu verschwenden.
+Jede Schleife soll gleich aussehen
+und nur aus EINEM Bandstück bestehen (nicht geknotet aus Resten).
+
+Wie lang kann maximal jede Schleife sein?`,
+        hint: "Suche den größten gemeinsamen Teiler der drei Längen.",
+        answer: "Der größte gemeinsame Teiler von 60, 80 und 100 ist 20. Jede Schleife kann also 20 cm lang sein, dann erhältst du insgesamt 3 + 4 + 5 = 12 identische Schleifen ohne Rest."
+      },
+      {
+        day: 16,
+        title: "Türchen 16 – Der kodierte Weihnachtsgruß",
+        text:
+`Ein Weihnachtsgruß ist verschlüsselt:
+
+W I N T E R Z A U B E R
+wird zu
+X K P W H U C C W H T
+
+Die Regel:
+• Jeder Buchstabe wird im Alphabet um die Anzahl der Buchstaben
+  des Worts „Stern“ nach vorne verschoben.
+• Das Alphabet wird am Ende wieder von vorne begonnen.
+
+Wie würde das Wort „WEIHNACHTEN“ mit derselben Logik aussehen?`,
+        hint: "Stern hat 5 Buchstaben. Verschiebe jeden Buchstaben um +5.",
+        answer: "W → B, E → J, I → N, H → M, N → S, A → F, C → H, H → M, T → Y, E → J, N → S. Also: WEIHNACHTEN → BJNM S F H M Y J S (ohne Leerzeichen: BJNM S FHM YJS)."
+      },
+      {
+        day: 17,
+        title: "Türchen 17 – Die Schneeflocken-Folge",
+        text:
+`Über Nacht fallen Schneeflocken auf eine Tanne.
+Jede Stunde verdoppelt sich die Anzahl der Flocken auf den Zweigen,
+bis der Baum nach 10 Stunden komplett bedeckt ist.
+
+Nach wie vielen Stunden war die Tanne zur Hälfte bedeckt?`,
+        hint: "Frage dich: Was passiert eine Stunde vor „voll bedeckt“?",
+        answer: "Eine Stunde vorher ist die Menge genau halb so groß. Wenn der Baum nach 10 Stunden voll ist, war er nach 9 Stunden halb bedeckt."
+      },
+      {
+        day: 18,
+        title: "Türchen 18 – Die ungeraden Nikolausstiefel",
+        text:
+`Eine Klasse stellt 15 Nikolausstiefel vor die Tür.
+Jeder Stiefel hat eine Nummer von 1 bis 15.
+
+• Der Nikolaus legt in alle Stiefel mit gerader Nummer einen Schokoriegel.
+• Eine Wichtelin nimmt aus allen Stiefeln mit Nummer, die durch 3 teilbar ist,
+  einen Schokoriegel wieder heraus (falls einer drin war).
+• Dann legt ein zweiter Wichtel in alle Stiefel, deren Nummer durch 5 teilbar ist,
+  einen Schokoriegel hinein (unabhängig vom bisherigen Inhalt).
+
+Am Ende: In welchen Stiefeln steckt ein Schokoriegel?`,
+        hint: "Arbeite eine kleine Tabelle 1–15 durch.",
+        answer: "Gerade Stiefel bekommen zunächst Riegel: 2,4,6,8,10,12,14. Wichtelin entfernt bei Vielfachen von 3: 3,6,9,12,15 → in 6 und 12 wird der Riegel entfernt. Zweiter Wichtel legt in 5,10,15 Riegel hinein. Ergebnis: Riegel in 2,4,8,10,14,5,15. Sortiert: 2,4,5,8,10,14,15."
+      },
+      {
+        day: 19,
+        title: "Türchen 19 – Das Spiegelbild der Zahl",
+        text:
+`Ein Kind schreibt eine Zahl auf ein beschlagenes Fenster.
+Später, wenn der Beschlag weg ist,
+sieht die Mutter die Zahl nur noch als Spiegelbild
+im Fenster gegenüber und liest:
+
+„21.12.“
+
+Das Kind hatte eine andere, aber verwandte Zahl geschrieben.
+Welche könnte es gewesen sein?`,
+        hint: "Überlege, welche Zahlen gespiegelt ebenfalls lesbar sind.",
+        answer: "Das Kind könnte „21.12.“ selbst geschrieben haben – diese Zahl ist palindromartig und bleibt gespiegelt gleich. Oder es schrieb „12.21“, die gespiegelt wie „12.21“ oder „21.21“ wirken kann, je nach Darstellung. Plausible Lösung: 21.12 selbst, weil Vor- und Rückwärtsdatum gleich wirken."
+      },
+      {
+        day: 20,
+        title: "Türchen 20 – Die rätselhaften Kugeln",
+        text:
+`In einer Schachtel liegen 10 rote und 10 goldene Kugeln.
+Du ziehst blind Kugeln heraus.
+
+Wie viele Kugeln musst du mindestens ziehen,
+damit du SICHER mindestens 3 Kugeln derselben Farbe hast?`,
+        hint: "Denk an den schlimmstmöglichen Fall.",
+        answer: "Im schlimmsten Fall ziehst du abwechselnd Rot und Gold. Nach 2 Kugeln hast du 1R + 1G. Nach 4 Kugeln 2R + 2G. Bei der 5. Kugel MUSST du 3 von einer Farbe haben. Antwort: 5 Kugeln."
+      },
+      {
+        day: 21,
+        title: "Türchen 21 – Der flüsternde Schneemann",
+        text:
+`Ein Schneemann sagt:
+„Gestern war ich zwei Jahre alt.
+Nächstes Jahr werde ich fünf Jahre alt.“
+
+Das klingt unmöglich –
+doch es gibt genau eine Situation im Jahreslauf,
+in der diese Aussage logisch sein kann.
+
+Wann sagt der Schneemann diesen Satz (an welchem Datum)?`,
+        hint: "Spiel mit dem Jahreswechsel und Geburtstagen.",
+        answer: "Er ‚sagt‘ es am 31. Dezember. Angenommen, sein „Geburtstag“ ist der 1. Januar: Am 30.12. war er 2 Jahre alt, am 31.12. ist er 3, am nächsten Jahr (also kommenden 1. Januar) wird er 4 – hier variieren Lösungen je nach Zählweise. Die Idee: Rund um den Jahreswechsel können „gestern“, „dieses Jahr“ und „nächstes Jahr“ zu scheinbar widersprüchlichen Altersangaben führen."
+      },
+      {
+        day: 22,
+        title: "Türchen 22 – Das Krippenspiel mit den Rollen",
+        text:
+`Bei einem Krippenspiel gibt es vier Rollen:
+Maria (M), Josef (J), Engel (E), Hirte (H).
+Vier Kinder spielen mit: Anna, Ben, Clara, David.
+
+Die Hinweise:
+• Anna spielt nicht Maria.
+• Ben spielt keine männliche Rolle.
+• Clara spielt nicht den Engel.
+• David spielt eine männliche Rolle.
+
+Wer spielt welche Rolle?`,
+        hint: "Notiere: Welche Rollen sind männlich / weiblich / neutral?",
+        answer: "Maria ist weiblich, Josef männlich, Engel neutral, Hirte meist männlich. Ben spielt keine männliche Rolle → bleibt Maria oder Engel. Anna spielt nicht Maria → für weiblich bleibt ihr nichts, also muss sie Engel spielen. Clara spielt nicht Engel → sie kann Maria sein. David spielt männlich → Josef oder Hirte. Übrig bleibt: David – Josef, Ben – Hirte. Endverteilung: Clara=M, David=J, Anna=E, Ben=H."
+      },
+      {
+        day: 23,
+        title: "Türchen 23 – Die fast fertige Lichterkette",
+        text:
+`Eine Lichterkette hat 24 Lampen in Reihe.
+Wenn eine Lampe kaputt ist, leuchtet der ganze Strang nicht.
+
+Am 23. Dezember funktioniert sie noch.
+Am 24. Dezember abends brennt sie plötzlich nicht mehr.
+
+Du weißt:
+• Es kann maximal EINE weitere Lampe bis dahin kaputt gehen.
+• Du darfst nur eine Lampe testen, bevor die Gäste kommen.
+
+Bei welcher Lampe solltest du mit der Prüfung beginnen,
+um IN JEDEM FALL die Ursache finden zu können?`,
+        hint: "Denke an Strategien wie „Binärsuche“ auf einer Kette.",
+        answer: "Du beginnst ungefähr in der Mitte (z. B. bei Lampe 12 oder 13). Je nachdem, ob die Kette bis dahin Strom führt, kannst du die Fehlerhälfte eingrenzen. Mit dieser Strategie kannst du mit minimalem Aufwand die defekte Stelle bestimmen, wenn du weiter testen dürftest; mit nur einem Test weißt du zumindest, in welcher Hälfte der Defekt liegt."
+      },
+      {
+        day: 24,
+        title: "Türchen 24 – Das letzte Weihnachtsrätsel",
+        text:
+`An Heiligabend findest du einen Zettel mit folgendem Text:
+
+„Ich bin da, wenn du teilst.
+Ich werde stärker, wenn du loslässt.
+Ich passe in keinen Karton,
+aber in ein einziges Wort.“
+
+Darunter steht: „Ohne mich ist Weihnachten nur ein Datum.“
+
+Was bin ich?`,
+        hint: "Denke an das, was Weihnachten für viele überhaupt erst ausmacht.",
+        answer: "Gemeinsamkeit / Liebe / die Zeit mit den Menschen, die uns wichtig sind. Kurz: LIEBE."
+      }
+    ];
+
+    const calendarInner = document.getElementById("calendar-inner");
+    const infoBar = document.getElementById("info-bar");
+
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+    const modalHint = document.getElementById("modal-hint");
+    const modalAnswer = document.getElementById("modal-answer");
+    const modalDayLabel = document.getElementById("modal-day-label");
+    const modalClose = document.getElementById("modal-close");
+    const modalOkBtn = document.getElementById("modal-ok-btn");
+    const toggleAnswerBtn = document.getElementById("toggle-answer-btn");
+
+    const candyContainer = document.getElementById("candy-container");
+
+    // Geöffnete Türchen aus LocalStorage laden
+    let openedDoors = [];
+    try {
+      const stored = localStorage.getItem("advent-opened-doors");
+      if (stored) {
+        openedDoors = JSON.parse(stored);
+      }
+    } catch (e) {
+      openedDoors = [];
+    }
+
+    function saveOpened() {
+      try {
+        localStorage.setItem("advent-opened-doors", JSON.stringify(openedDoors));
+      } catch (e) {
+        // ignorieren, wenn LocalStorage nicht verfügbar
+      }
+    }
+
+    function getMaxOpened() {
+      if (!openedDoors.length) return 0;
+      return Math.max(...openedDoors);
+    }
+
+    function updateInfoBar() {
+      const next = getMaxOpened() + 1;
+      const nextText = next > 24 ? "Alle Türchen sind geöffnet 🎄" : `Nächstes freigeschaltetes Türchen: <strong>${next}</strong>`;
+      infoBar.innerHTML = `${nextText} &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.`;
+    }
+
+    // Türen anlegen
+    function createDoors() {
+      for (let i = 1; i <= 24; i++) {
+        const door = document.createElement("div");
+        door.className = "door";
+        door.dataset.day = String(i);
+        door.innerHTML = `<span>${i}</span>`;
+        calendarInner.appendChild(door);
+      }
+      applyDoorStates();
+    }
+
+    function applyDoorStates() {
+      const doors = document.querySelectorAll(".door");
+      const maxOpened = getMaxOpened();
+      doors.forEach(door => {
+        const day = parseInt(door.dataset.day, 10);
+        door.classList.remove("locked", "opened");
+
+        if (openedDoors.includes(day)) {
+          door.classList.add("opened");
+        }
+
+        const nextAllowed = maxOpened + 1;
+        if (day > nextAllowed) {
+          door.classList.add("locked");
+        }
+      });
+      updateInfoBar();
+    }
+
+    function openDoor(day) {
+      const riddle = riddles.find(r => r.day === day);
+      if (!riddle) return;
+
+      modalTitle.textContent = riddle.title;
+      modalBody.textContent = riddle.text;
+      modalHint.textContent = riddle.hint ? "Hinweis: " + riddle.hint : "";
+      modalAnswer.textContent = riddle.answer ? "Lösung: " + riddle.answer : "";
+      modalAnswer.classList.remove("visible");
+      toggleAnswerBtn.textContent = "💡 Lösung einblenden";
+      modalDayLabel.textContent = `Türchen ${day} von 24`;
+
+      modalBackdrop.classList.add("active");
+
+      if (!openedDoors.includes(day)) {
+        openedDoors.push(day);
+        saveOpened();
+        applyDoorStates();
+      }
+    }
+
+    function handleDoorClick(event) {
+      const door = event.target.closest(".door");
+      if (!door) return;
+
+      const day = parseInt(door.dataset.day, 10);
+      const maxOpened = getMaxOpened();
+      const nextAllowed = maxOpened + 1;
+
+      if (day > nextAllowed) {
+        alert(
+          `Dieses Türchen ist noch verschlossen.\n\n` +
+          `Öffne zuerst Türchen ${nextAllowed}.\n` +
+          `Dann schaltest du nach und nach die weiteren frei.`
+        );
+        return;
+      }
+
+      openDoor(day);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("active");
+    }
+
+    // Zuckerstangen-/Candy-Schnee erzeugen
+    const candyEmojis = ["🍭","🍬","🍡","🍫","🍩"];
+
+    function createCandyCane() {
+      if (!candyContainer) return;
+      const cane = document.createElement("div");
+      cane.className = "cane";
+
+      const startLeft = Math.random() * 100;  // in vw
+      const duration = 7 + Math.random() * 5; // 7–12 Sekunden
+      const delay = Math.random() * 3;        // bis zu 3s Verzögerung
+      const emoji = candyEmojis[Math.floor(Math.random() * candyEmojis.length)];
+
+      cane.textContent = emoji;
+      cane.style.left = startLeft + "vw";
+      cane.style.animationDuration = duration + "s";
+      cane.style.animationDelay = delay + "s";
+      cane.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+
+      candyContainer.appendChild(cane);
+
+      cane.addEventListener("animationend", () => {
+        cane.remove();
+      });
+    }
+
+    function startCandySnow() {
+      // ein paar initiale Candys
+      for (let i = 0; i < 15; i++) {
+        createCandyCane();
+      }
+      // danach kontinuierlich neue erzeugen
+      setInterval(() => {
+        createCandyCane();
+      }, 900);
+    }
+
+    // Event Listener
+    calendarInner.addEventListener("click", handleDoorClick);
+    modalClose.addEventListener("click", closeModal);
+    modalOkBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) {
+        closeModal();
+      }
+    });
+
+    toggleAnswerBtn.addEventListener("click", () => {
+      const visible = modalAnswer.classList.toggle("visible");
+      toggleAnswerBtn.textContent = visible ? "🙈 Lösung ausblenden" : "💡 Lösung einblenden";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal();
+      }
+    });
+
+    // Initialisieren
+    createDoors();
+    updateInfoBar();
+    startCandySnow();
+  </script>
+</body>
+</html>

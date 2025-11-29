@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>Herr der Ringe Adventskalender</title>
+  <style>
+    :root {
+      --red: #b3002d;
+      --dark-red: #7a001f;
+      --gold: #f7d778;
+      --green: #0f5132;
+      --bg: #08111b;
+      --white: #fdfdfd;
+      --shadow-soft: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      height: 100vh;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+
+      /* Mittelerde + Winter */
+      background-color: #020308;
+      background-image:
+        linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.9)),
+        url("https://images.unsplash.com/photo-1527489377706-5bf97e608852?auto=format&fit=crop&w=1920&q=80");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 0 0 8px rgba(247,215,120,0.7);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #d5e2ff;
+    }
+
+    .subline {
+      margin-top: 3px;
+      font-size: 0.8rem;
+      color: #9bb3ff;
+    }
+
+    .calendar {
+      padding: 14px;
+      background: linear-gradient(135deg, rgba(16,54,27,0.9), rgba(58,17,31,0.9));
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(247,215,120,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .calendar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.25) 0, transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(255,255,255,0.15) 0, transparent 45%),
+        radial-gradient(circle at 30% 80%, rgba(255,255,255,0.2) 0, transparent 45%);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .calendar-inner {
+      position: relative;
+      z-index: 1;
+
+      display: grid;
+      grid-template-columns: repeat(6, minmax(90px, 1fr));
+      gap: 12px;
+    }
+
+    .door {
+      position: relative;
+      background: linear-gradient(145deg, var(--red), var(--dark-red));
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.18s ease-out,
+        box-shadow 0.18s ease-out,
+        background 0.3s ease-out,
+        border-color 0.3s ease-out,
+        opacity 0.15s ease-out;
+      overflow: hidden;
+    }
+
+    .door span {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.7);
+      z-index: 2;
+    }
+
+    .door::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.25), transparent 40%, rgba(0,0,0,0.35));
+      opacity: 0.75;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .door:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+    }
+
+    .door.locked {
+      background: linear-gradient(145deg, #3b3f4a, #20232b);
+      cursor: not-allowed;
+      opacity: 0.7;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    }
+
+    .door.locked span {
+      color: #9aa0b8;
+      text-shadow: none;
+    }
+
+    .door.locked::before {
+      opacity: 0.3;
+    }
+
+    .door.opened {
+      background: linear-gradient(145deg, #0f5132, #06311f);
+      border-color: rgba(247,215,120,0.7);
+    }
+
+    .door.opened span {
+      color: #e9fff7;
+    }
+
+    .door.opened::after {
+      content: "★";
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.9rem;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    }
+
+    .info-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #ced6ff;
+      text-align: center;
+    }
+
+    .info-bar strong {
+      color: var(--gold);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: radial-gradient(circle at top, #1b2738, #020611);
+      border-radius: 18px;
+      max-width: 650px;
+      width: 95%;
+      padding: 22px 22px 18px;
+      box-shadow: 0 16px 45px rgba(0,0,0,0.85);
+      border: 1px solid rgba(247,215,120,0.4);
+      position: relative;
+      color: #f4f6ff;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #ffffffcc;
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0 0 4px 8px;
+    }
+
+    .modal-close:hover {
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .modal-body {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .modal-meta {
+      font-size: 0.8rem;
+      color: #9fb0ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-style: italic;
+      font-size: 0.85rem;
+      color: #c7d4ff;
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(247,215,120,0.65);
+      background: linear-gradient(145deg, #23324a, #141c2b);
+      color: var(--gold);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .answer {
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 0.9rem;
+      border-top: 1px dashed rgba(255,255,255,0.2);
+      display: none;
+    }
+
+    .answer.visible {
+      display: block;
+    }
+
+    .answer strong {
+      color: var(--gold);
+    }
+
+    /* Schnee + Mittelerde-Icons */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .flake {
+      position: absolute;
+      top: -60px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      transform-origin: center;
+      animation-name: snow-fall;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+    }
+
+    @keyframes snow-fall {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(0, 110vh, 0) rotate(25deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Schneeflocken & Mittelerde-Icons -->
+  <div class="snow-container" id="snow-container"></div>
+
+  <div class="container">
+    <header>
+      <h1>Herr der Ringe Adventskalender</h1>
+      <p>24 anspruchsvolle Rätsel aus Mittelerde – für Lore-Nerds und Ringträger im Herzen.</p>
+      <p class="subline">Öffne die Türchen der Reihe nach. Manche Antworten findest du nur, wenn du tief in die Bücher eintauchst.</p>
+    </header>
+
+    <div class="calendar">
+      <div class="calendar-inner" id="calendar-inner">
+        <!-- Türen werden per JS eingefügt -->
+      </div>
+    </div>
+    <p class="info-bar" id="info-bar">
+      Nächstes freigeschaltetes Türchen: <strong>1</strong> &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.
+    </p>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title"></div>
+        <button class="modal-close" id="modal-close" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="hint" id="modal-hint"></div>
+      <div class="answer" id="modal-answer"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="toggle-answer-btn">
+          💡 Lösung einblenden
+        </button>
+        <button class="btn" id="modal-ok-btn">
+          ✔ Türchen schließen
+        </button>
+      </div>
+
+      <div class="modal-meta">
+        <span id="modal-day-label"></span>
+        <span>Auch in Mittelerde hilft manchmal nur Querdenken 💍</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 24 schwere Herr-der-Ringe-Rätsel
+    const riddles = [
+      {
+        day: 1,
+        title: "Türchen 1 – Der, der vor allem war",
+        text:
+`Ich erinnere mich an den ersten Regentropfen und an den ersten Eichenspross,
+aber kein Hoch-Elb weiß, woher ich komme.
+Kein Ring bindet mich,
+keine Macht der Großen lenkt mich,
+und doch lebe ich mitten in ihrem Spiel.
+
+Ich singe, bevor Morgoth je genannt wurde,
+und lache über Dinge, die selbst Gandalf nicht erklärt.
+
+Wer bin ich?`,
+        hint: "Er ist im Auenland am Rande des Weges – aber nicht von dieser Weltordnung abhängig.",
+        answer: "Tom Bombadil – das „älteste Wesen“, dessen Ursprung selbst in Tolkiens Mythologie bewusst ungeklärt bleibt."
+      },
+      {
+        day: 2,
+        title: "Türchen 2 – Die Stimme ohne Name",
+        text:
+`Ich erscheine erst spät,
+doch meine Worte sind schärfer als jedes Schwert.
+Ich trage keinen eigenen Namen,
+nur den eines Anderen,
+dessen Zeichen ich im Wappen führe.
+
+Ich habe kein sichtbares Gesicht,
+doch meine Zähne sind Verträge,
+und meine Zunge droht, bevor Klingen gezogen sind.
+
+Wer bin ich?`,
+        hint: "Du siehst ihn nur kurz vor dem Schwarzen Tor, im Buch ausführlicher als im Film.",
+        answer: "Der Mund Saurons – der namenlose Sprecher und Gesandte Saurons vor dem Schwarzen Tor."
+      },
+      {
+        day: 3,
+        title: "Türchen 3 – Die Brücke und das Feuer",
+        text:
+`Ich bin kein einfaches Monster,
+sondern ein altes Fragment eines viel größeren Schreckens.
+Ich werde nicht geboren, sondern „erzogen“.
+
+Ich falle tief, doch das ist nicht mein Ende.
+Ich trage kein Schwert, aber Feuer,
+kein Schild, aber Schatten.
+
+Was bin ich – genauer als „Dämon aus alter Zeit“?`,
+        hint: "Denk aus Sicht der „Ainur“, nicht der Orks.",
+        answer: "Der Balrog von Moria – präziser: ein von Morgoth korrumpierter Maia, also ein niederer Ainur, ähnlich der Stufe Gandalfs."
+      },
+      {
+        day: 4,
+        title: "Türchen 4 – Der Lautlose Bote der Drei",
+        text:
+`Ich strahle, ohne zu sprechen.
+Ich trage einen Namen,
+der mit einem Segelnden verbunden ist,
+der nie nach Mittelerde zurückkehrt.
+
+Und doch bin ich über Mordor zu sehen,
+als Hoffnung in einem Augenblick
+fast völliger Verzweiflung eines Gärtners.
+
+Was bin ich?`,
+        hint: "Sam blickt in Mordor nach oben und sieht etwas, das ihn an Geschichten in Liedern erinnert.",
+        answer: "Der Stern Eärendils – das Licht des Silmarils am Himmel, das Sam in Mordor sieht und das ihn an Eärendil erinnert."
+      },
+      {
+        day: 5,
+        title: "Türchen 5 – Das Tor, das nicht an Mauern hängt",
+        text:
+`Ich bin eine Grenze, die weder aus Stein
+noch aus Metall besteht.
+Ich halte keine Armee auf,
+aber ich verschlingere eine kleine Gruppe Reiter
+wie eine Welle Holz.
+
+Ich gehorche einem, der Elb und Herr
+eines verborgenen Hauses ist,
+und doch fließe ich längst,
+bevor er geboren wurde.
+
+Welche Grenze bin ich?`,
+        hint: "Stell dir vor, wie schwarze Reiter ins Wasser stürzen.",
+        answer: "Der Bruinen (Lautwasser), der Fluss, den Elrond gegen die Ringgeister aufstauen und als Flut schicken lässt."
+      },
+      {
+        day: 6,
+        title: "Türchen 6 – Der König ohne Heer",
+        text:
+`Ich regiere keine Lebenden,
+aber meine Macht zwingt Tote zum Marsch.
+
+Mein Anspruch entstand aus einem Versprechen,
+das andere brachen,
+lange bevor ich geboren wurde.
+Ich treffe auf eine Armee,
+die kein Land mehr besitzt,
+keine Banner mehr trägt
+und doch gebunden ist.
+
+Wer bin ich – in der Rolle, mit der ich sie befreie?`,
+        hint: "Er ist nicht nur „Aragorn“, sondern tritt hier in einem ganz bestimmten Erbe auf.",
+        answer: "Aragorn als Erbe Isildurs, der König, der das Recht hat, die Eidbrecher von den Pfaden der Toten zu rufen und ihren Schwur endlich zu lösen."
+      },
+      {
+        day: 7,
+        title: "Türchen 7 – Der Baum, der nicht der erste ist",
+        text:
+`Ich stehe in der Hauptstadt der Menschen,
+aber meine Wurzeln reichen tiefer in die Geschichte
+als die Mauern, die mich umgeben.
+
+Ich bin nicht der erste meiner Art:
+• einer fiel in einer Stadt, die im Meer versank,
+• einer starb in den Hängen eines heiligen Berges,
+• einer blühte im Licht von zwei uralten Bäumen.
+
+Wer bin ich – in der Gestalt, die man im Dritten Zeitalter sieht?`,
+        hint: "Denk an die Linie der Bäume, die auf Telperion zurückgeht.",
+        answer: "Der Weiße Baum von Gondor in Minas Tirith – ein Nachkomme Nimloths aus Númenor, der wiederum von Telperion abstammt."
+      },
+      {
+        day: 8,
+        title: "Türchen 8 – Der, der sich selbst verlor",
+        text:
+`Ich hatte einst ein anderes Leben,
+an einem Fluss mit Fisch und Familie.
+Ein Geschenk zum Geburtstag
+war mein Fluch.
+
+Ich bekam einen neuen Namen,
+den ich mir selbst gab,
+als ich mich in der Dunkelheit
+an mich selbst verlor.
+
+Wie lautete mein ursprünglicher Name?`,
+        hint: "Gandalf erzählt ihn in Bruchtal, Sam benutzt ihn später in Mordor.",
+        answer: "Sméagol – der ursprüngliche Name von Gollum."
+      },
+      {
+        day: 9,
+        title: "Türchen 9 – Der Reiter, der vor dem Ringträger kniet",
+        text:
+`Ich bin ein Herr vieler Mähnen,
+doch keine Hand legt mir ein Zaumzeug an,
+wenn ich es nicht selbst erlaube.
+
+Ich trage Lasten nur, wenn ich es will,
+und als der Graue zu mir kommt,
+erkenne ich ihn, bevor er weiß,
+dass er mein Reiter werden darf.
+
+Wer bin ich?`,
+        hint: "Mein Name bedeutet so viel wie „Schattenhaar“ oder „Schattenmähne“. ",
+        answer: "Schattenfell (Shadowfax), der Herr der Mearas, den Gandalf in Rohan erhält."
+      },
+      {
+        day: 10,
+        title: "Türchen 10 – Der Wächter ohne Augen",
+        text:
+`Ich lebe dort, wo Türen eigentlich schützen sollen.
+Ich habe keine sichtbaren Augen,
+doch ich greife, wenn sich jemand meiner Schwelle nähert.
+
+Ich gehöre keinem Volk Mittelerdes,
+und mein Ursprung bleibt dunkel.
+Mein Angriff zwingt einige Freunde,
+einen anderen Eingang zu wählen,
+der sie tiefer führt, als sie wollten.
+
+Wer bin ich?`,
+        hint: "Ich habe viele Arme, aber keine Ork-Sprache.",
+        answer: "Der Wächter im Wasser vor der Westpforte Morias – das tentakelartige Wesen, das die Gefährten zum Eingang durch die Minen zwingt."
+      },
+      {
+        day: 11,
+        title: "Türchen 11 – Der Wald, der aufwacht",
+        text:
+`Ich bin kein Land der Elben,
+und doch sprechen Bäume in mir mehr
+als in vielen ihrer Lieder.
+
+Ich beherberge Wesen,
+die langsamer sprechen als jedes Volk,
+aber länger leben als viele Königreiche.
+
+Ein Wanderer,
+der sich einen „Baumhüter“ nennt,
+führt zwei Kleine durch meine Tiefen.
+
+Welcher Wald bin ich – mit seinem ältesten Bewohner?`,
+        hint: "Denk an den Ort, an dem Baumbart lebt.",
+        answer: "Der Fangornwald – Heimat der Ents, insbesondere Baumbarts."
+      },
+      {
+        day: 12,
+        title: "Türchen 12 – Der, der zweimal in Mittelerde kämpft",
+        text:
+`Ich erscheine, wenn Schatten in die Welt zurückkehren,
+nicht nur einmal.
+
+In einer älteren Geschichte
+stehe ich auf einem Hügel gegen einen geflügelten Schrecken
+und falle,
+aber nicht endgültig.
+
+Später, in einer anderen Zeit,
+finden mich ein Halbling und ein Mann
+an einem Fluss, der nach Pferden klingt.
+
+Wer bin ich – in meiner „zweiten“ Rolle in der Ring-Saga?`,
+        hint: "Im Film ersetzt, im Buch zentral: er bringt Frodo nach Bruchtal.",
+        answer: "Glorfindel – im Legendarium ein Elb, der schon im Ersten Zeitalter gegen einen Balrog kämpft und im Dritten Zeitalter in Bruchtal lebt; im Buch hilft er Frodo, im Film wird seine Rolle von Arwen übernommen."
+      },
+      {
+        day: 13,
+        title: "Türchen 13 – Die drei, die die Drei tragen",
+        text:
+`Wenn der Eine geschmiedet wird,
+liegen drei Ringe verborgen,
+nicht von derselben Hand verunreinigt,
+aber durch dieselbe Macht gebunden.
+
+Zum Zeitpunkt des Ringkriegs
+werden sie von dreien getragen,
+die in verschiedenen Häusern wohnen:
+
+• einer an einem Fluss unter einem Wasserfall,
+• einer unter einem Spiegel, der nicht aus Glas ist,
+• einer bei jemandem, der als „Grau“ beginnt.
+
+Wer sind diese drei Träger?`,
+        hint: "Denk an Narya, Nenya, Vilya.",
+        answer: "Elrond (Vilya) in Bruchtal, Galadriel (Nenya) in Lothlórien und Gandalf (Narya) – der Ring des Feuers, den er von Círdan erhält."
+      },
+      {
+        day: 14,
+        title: "Türchen 14 – Die Stimmen im Grab",
+        text:
+`Bevor ich in Geschichten von Ringen,
+wurde ich von Menschen bewohnt,
+deren Zeit längst vergangen ist.
+
+Jetzt flüstern in mir Schatten,
+geben Schwerter und Dolche preis,
+die nicht nur Metall,
+sondern auch Furcht tragen.
+
+Vier Halblinge betreten mich
+und verlassen mich nicht unverändert.
+
+Welcher Ort bin ich?`,
+        hint: "Tom Bombadil befreit sie hier von einer uralten Gefahr.",
+        answer: "Die Hügelgräberhöhen (Barrow-downs), Heimat der Grabunholde, wo die Hobbits ihre westlichen Klingen erhalten."
+      },
+      {
+        day: 15,
+        title: "Türchen 15 – Die Stadt, die im Norden schläft",
+        text:
+`Einst war ich eine große Stadt,
+Sitz von Königen,
+die nicht in Gondor herrschten.
+
+Im Dritten Zeitalter
+gehen Reisende nur noch durch meine Ruinen,
+auf der Suche nach einem Weg,
+der jenseits einer kalten Höhle liegt,
+in der Daten nicht gespeichert,
+sondern versteinert werden.
+
+Wie lautet mein Name?`,
+        hint: "Aragorn kennt meine Geschichte, die Hobbits lernen sie beim Marsch nach Süden.",
+        answer: "Fornost (auch „Nordburg“), die frühere Hauptstadt des nördlichen Königreichs Arnor; im Kontext des Ringkriegs nur noch als Ruine erwähnt."
+      },
+      {
+        day: 16,
+        title: "Türchen 16 – Der andere Númenórer",
+        text:
+`Nicht alle, die vom „Westland“ stammen,
+dienen auf der Seite der freien Völker.
+
+Ein Zweig derer, die lange leben,
+wendet sich den Schatten zu.
+Sie regieren von einem Hafen,
+der einst Handel kannte
+und nun schwarze Schiffe aussendet.
+
+Wie nennt man diese Gruppe Menschen,
+die im Dritten Zeitalter Sauron nahestehen?`,
+        hint: "Sie stammen ursprünglich aus demselben Ursprung wie Gondor und Arnor, haben aber andere Herren gewählt.",
+        answer: "Die Schwarzen Númenórer – abtrünnige Númenórer, die sich Morgoth/Sauron zuwenden, u. a. in Umbar."
+      },
+      {
+        day: 17,
+        title: "Türchen 17 – Die Frage nach dem wahren König",
+        text:
+`Im Norden gibt es ein Königreich,
+das im Dritten Zeitalter
+vielen schon nur noch Sage ist.
+
+Seine Linie scheint erloschen,
+doch sie lebt in einem,
+der als Streicher durch Tavernen geht
+und mehr alte Gedichte kennt
+als irgendein Gast.
+
+Wie hieß das nördliche Königreich,
+dessen rechtmäßiger König Aragorn ist – 
+bevor er den Thron des Südens besteigt?`,
+        hint: "Es ist nicht Gondor, aber mit ihm verwandt.",
+        answer: "Arnor – das nördliche Königreich der Dúnedain; später in Teilreiche wie Arthedain zerfallen. Aragorn ist Erbe Arnors und Gondors."
+      },
+      {
+        day: 18,
+        title: "Türchen 18 – Die falsche Richtung der Spinne",
+        text:
+`Ein Verbündeter schickt zwei kleine Träger
+nicht auf den offensten,
+sondern auf den „geheimen“ Weg.
+
+Dort oben in einem Pass
+lebt etwas, das älter ist als Saurons Turm,
+aber ihm dennoch dient,
+weil beide an Dunkelheit Gefallen finden.
+
+Wie heißt dieser Pfad,
+an dessen Ende ein Turm steht,
+und wie heißt die Kreatur, die ihn bewacht?`,
+        hint: "Denk an den Ort, an dem Frodo von Sam getrennt wird.",
+        answer: "Der Pfad über Cirith Ungol, bewacht von Kankra (Shelob); am Ende steht der Turm von Cirith Ungol."
+      },
+      {
+        day: 19,
+        title: "Türchen 19 – Der, der nie wirklich im Film ankommt",
+        text:
+`Ich bin ein Verwandter eines bekannten Helden,
+aber kein Held meiner Zeit.
+
+Ich halte mein Land lange,
+doch mein letzter Fehler
+ist ein Schild und ein Baum,
+unter dem ich sterbe.
+
+Im Film werde ich anders gezeichnet als im Buch,
+denn dort ist mein Ende nicht nur
+von Wahnsinn, sondern auch von Verzweiflung geprägt.
+
+Wer bin ich?`,
+        hint: "Ich bin kein König, aber ich sitze auf einem Thron.",
+        answer: "Denethor II., Truchsess von Gondor – Vater von Boromir und Faramir; im Buch komplexer, mit heimlichem Gebrauch eines Palantír."
+      },
+      {
+        day: 20,
+        title: "Türchen 20 – Der Zug, der kein Zug ist",
+        text:
+`Ich war einst ein gewöhnlicher Bote
+unter vielen,
+doch ein Schuss aus der Ferne
+veränderte mein Schicksal.
+
+Ich trug eine Fracht,
+die von vielen gesucht,
+von einem Narben-Träger geführt,
+von einem Elbenträger beschützt
+und von einem Gärtner bewacht wird.
+
+Wie heiße ich – nicht als Tier,
+sondern mit meinem „Eigennamen“?`,
+        hint: "Ich gehöre Sam und trage eine besondere Last von Hobbingen nach Bruchtal.",
+        answer: "Bill der Pony (Bill the Pony) – Sams Pony, das sie bis zum Tor von Moria begleitet."
+      },
+      {
+        day: 21,
+        title: "Türchen 21 – Das Lied, das im Osten verstummt",
+        text:
+`Ein Volk, das am Meer lebt,
+hat Lieder,
+die man am Ende der Welt hört,
+aber nicht im Inland.
+
+Ihre Schiffe
+fahren nicht einfach nur über Wasser,
+sondern über eine Gestalt der Welt,
+die für Sterbliche verborgen bleibt.
+
+Wohin segeln sie,
+wenn sie Mittelerde verlassen – 
+und wie nennt man diese Länder?`,
+        hint: "Gandalf und Frodo nehmen diesen Weg ebenfalls.",
+        answer: "Sie segeln nach Westen zu den Unsterblichen Landen – genauer: nach Aman/Valinor (im Sprachgebrauch der Dritten Zeitalters häufig als „Westliche Lande“ oder „Unsterbliche Lande“ bezeichnet)."
+      },
+      {
+        day: 22,
+        title: "Türchen 22 – Die Sprache hinter den Ringen",
+        text:
+`Viele Sprachen klingen in Mittelerde,
+doch eine wird selten offen gesprochen.
+Sie klingt wie schwarzer Stahl,
+wenn sie über Zungen geht.
+
+Die Verse über „einen, sie alle zu knechten“
+sind in dieser Sprache verfasst,
+doch im Buch selbst werden sie
+nur sparsam wiedergegeben.
+
+Wie heißt diese Sprache,
+in der Sauron seine Herrschaft
+in Worte gießt?`,
+        hint: "Nicht Sindarin, nicht Quenya.",
+        answer: "Die Schwarze Sprache von Mordor – Saurons künstlich geschaffene Sprache für seine Herrschaft."
+      },
+      {
+        day: 23,
+        title: "Türchen 23 – Der Ring, der kein Ring der Macht ist",
+        text:
+`Ich bin rund,
+doch kein Teil der Neunzehn plus Eins.
+Ich binde keine Völker,
+aber ich halte ein kleines Dorf
+über Generationen zusammen.
+
+Ich habe einen Namen,
+der nicht nur „Halskette“ bedeutet,
+aber ich bin kein Silmaril
+und kein Erbstück Gondors.
+
+Welches Schmuckstück,
+das in einem bestimmten Haus im Auenland
+bewahrt wird, ist gemeint?`,
+        hint: "Es ist ein Familienerbstück der Túk-Linie.",
+        answer: "Der „Grüne Drachen“-ähnliche Smaragd/Anhänger der Tuks? – hier präziser: das Familienjuwel der Tuks, das in Groß-Smials aufbewahrt wird (oft als „Tuksches Erbstück“ beschrieben)."
+      },
+      {
+        day: 24,
+        title: "Türchen 24 – Der, der nicht auf dem Thron stirbt",
+        text:
+`Ich bin ein König, der nie gekrönt wird,
+aber ein Herr, der mehr als ein Reich dient.
+
+Ich falle,
+nicht weil ein Feind mich schlägt,
+sondern weil ich sein werde,
+was ich sein sollte –
+nach Feuer und Schatten.
+
+Mein Ende ist ein Anfang für andere,
+die mich nur noch in Weiß sehen.
+
+Wer bin ich – in der Gestalt,
+in der ich nach meiner Rückkehr erscheine?`,
+        hint: "Ich kehre an der Spitze der Reiter von Rohan zurück.",
+        answer: "Gandalf der Weiße – der nach seinem Kampf mit dem Balrog stirbt und von den Valar zurückgesandt wird, um seine Aufgabe zu vollenden."
+      }
+    ];
+
+    const calendarInner = document.getElementById("calendar-inner");
+    const infoBar = document.getElementById("info-bar");
+
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+    const modalHint = document.getElementById("modal-hint");
+    const modalAnswer = document.getElementById("modal-answer");
+    const modalDayLabel = document.getElementById("modal-day-label");
+    const modalClose = document.getElementById("modal-close");
+    const modalOkBtn = document.getElementById("modal-ok-btn");
+    const toggleAnswerBtn = document.getElementById("toggle-answer-btn");
+
+    const snowContainer = document.getElementById("snow-container");
+
+    // eigener LocalStorage-Key für diese Variante
+    let openedDoors = [];
+    try {
+      const stored = localStorage.getItem("lotr-advent-opened-doors");
+      if (stored) {
+        openedDoors = JSON.parse(stored);
+      }
+    } catch (e) {
+      openedDoors = [];
+    }
+
+    function saveOpened() {
+      try {
+        localStorage.setItem("lotr-advent-opened-doors", JSON.stringify(openedDoors));
+      } catch (e) {
+        // ignorieren
+      }
+    }
+
+    function getMaxOpened() {
+      if (!openedDoors.length) return 0;
+      return Math.max(...openedDoors);
+    }
+
+    function updateInfoBar() {
+      const next = getMaxOpened() + 1;
+      const nextText = next > 24
+        ? "Alle Türchen sind geöffnet 💍"
+        : `Nächstes freigeschaltetes Türchen: <strong>${next}</strong>`;
+      infoBar.innerHTML =
+        `${nextText} &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.`;
+    }
+
+    function createDoors() {
+      for (let i = 1; i <= 24; i++) {
+        const door = document.createElement("div");
+        door.className = "door";
+        door.dataset.day = String(i);
+        door.innerHTML = `<span>${i}</span>`;
+        calendarInner.appendChild(door);
+      }
+      applyDoorStates();
+    }
+
+    function applyDoorStates() {
+      const doors = document.querySelectorAll(".door");
+      const maxOpened = getMaxOpened();
+      doors.forEach(door => {
+        const day = parseInt(door.dataset.day, 10);
+        door.classList.remove("locked", "opened");
+
+        if (openedDoors.includes(day)) {
+          door.classList.add("opened");
+        }
+
+        const nextAllowed = maxOpened + 1;
+        if (day > nextAllowed) {
+          door.classList.add("locked");
+        }
+      });
+      updateInfoBar();
+    }
+
+    function openDoor(day) {
+      const riddle = riddles.find(r => r.day === day);
+      if (!riddle) return;
+
+      modalTitle.textContent = riddle.title;
+      modalBody.textContent = riddle.text;
+      modalHint.textContent = riddle.hint ? "Hinweis: " + riddle.hint : "";
+      modalAnswer.textContent = riddle.answer ? "Lösung: " + riddle.answer : "";
+      modalAnswer.classList.remove("visible");
+      toggleAnswerBtn.textContent = "💡 Lösung einblenden";
+      modalDayLabel.textContent = `Türchen ${day} von 24`;
+
+      modalBackdrop.classList.add("active");
+
+      if (!openedDoors.includes(day)) {
+        openedDoors.push(day);
+        saveOpened();
+        applyDoorStates();
+      }
+    }
+
+    function handleDoorClick(event) {
+      const door = event.target.closest(".door");
+      if (!door) return;
+
+      const day = parseInt(door.dataset.day, 10);
+      const maxOpened = getMaxOpened();
+      const nextAllowed = maxOpened + 1;
+
+      if (day > nextAllowed) {
+        alert(
+          `Dieses Türchen ist noch verschlossen.\n\n` +
+          `Öffne zuerst Türchen ${nextAllowed}.\n` +
+          `Dann schaltest du nach und nach die weiteren frei.`
+        );
+        return;
+      }
+
+      openDoor(day);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("active");
+    }
+
+    // Schnee + Mittelerde-Icons
+    const snowEmojis = ["❄️", "💍", "⚔️", "🧝‍♂️", "🧙‍♂️"];
+
+    function createSnowFlake() {
+      if (!snowContainer) return;
+      const flake = document.createElement("div");
+      flake.className = "flake";
+
+      const startLeft = Math.random() * 100;
+      const duration = 7 + Math.random() * 5;
+      const delay = Math.random() * 3;
+      const emoji = snowEmojis[Math.floor(Math.random() * snowEmojis.length)];
+
+      flake.textContent = emoji;
+      flake.style.left = startLeft + "vw";
+      flake.style.animationDuration = duration + "s";
+      flake.style.animationDelay = delay + "s";
+      flake.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+
+      snowContainer.appendChild(flake);
+
+      flake.addEventListener("animationend", () => flake.remove());
+    }
+
+    function startSnow() {
+      for (let i = 0; i < 18; i++) {
+        createSnowFlake();
+      }
+      setInterval(() => {
+        createSnowFlake();
+      }, 900);
+    }
+
+    // Event Listener
+    calendarInner.addEventListener("click", handleDoorClick);
+    modalClose.addEventListener("click", closeModal);
+    modalOkBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) closeModal();
+    });
+
+    toggleAnswerBtn.addEventListener("click", () => {
+      const visible = modalAnswer.classList.toggle("visible");
+      toggleAnswerBtn.textContent = visible
+        ? "🙈 Lösung ausblenden"
+        : "💡 Lösung einblenden";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") closeModal();
+    });
+
+    // Init
+    createDoors();
+    updateInfoBar();
+    startSnow();
+  </script>
+</body>
+</html>

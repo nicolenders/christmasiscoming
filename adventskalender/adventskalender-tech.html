@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <title>KI & Tech Adventskalender</title>
+  <style>
+    :root {
+      --red: #b3002d;
+      --dark-red: #7a001f;
+      --gold: #f7d778;
+      --green: #0f5132;
+      --bg: #08111b;
+      --white: #fdfdfd;
+      --shadow-soft: 0 10px 25px rgba(0,0,0,0.3);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+      height: 100vh;
+      color: var(--white);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+
+      /* Hintergrundbild (technisch + winterlich) */
+      background-color: #020308;
+      background-image:
+        linear-gradient(180deg, rgba(0,0,0,0.7), rgba(0,0,0,0.9)),
+        url("https://images.unsplash.com/photo-1518770660439-4636190af475?auto=format&fit=crop&w=1920&q=80");
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+    }
+
+    .container {
+      max-width: 1100px;
+      width: 100%;
+      position: relative;
+      z-index: 2;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    header h1 {
+      font-size: 2.2rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--gold);
+      text-shadow: 0 0 8px rgba(247,215,120,0.7);
+      margin-bottom: 4px;
+    }
+
+    header p {
+      font-size: 0.9rem;
+      color: #d5e2ff;
+    }
+
+    .subline {
+      margin-top: 3px;
+      font-size: 0.8rem;
+      color: #9bb3ff;
+    }
+
+    .calendar {
+      padding: 14px;
+      background: linear-gradient(135deg, rgba(16,54,27,0.9), rgba(58,17,31,0.9));
+      border-radius: 24px;
+      box-shadow: var(--shadow-soft);
+      border: 1px solid rgba(247,215,120,0.3);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .calendar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image:
+        radial-gradient(circle at 10% 20%, rgba(255,255,255,0.25) 0, transparent 40%),
+        radial-gradient(circle at 80% 10%, rgba(255,255,255,0.15) 0, transparent 45%),
+        radial-gradient(circle at 30% 80%, rgba(255,255,255,0.2) 0, transparent 45%);
+      opacity: 0.25;
+      pointer-events: none;
+    }
+
+    .calendar-inner {
+      position: relative;
+      z-index: 1;
+
+      /* 6 Türchen pro Zeile */
+      display: grid;
+      grid-template-columns: repeat(6, minmax(90px, 1fr));
+      gap: 12px;
+    }
+
+    .door {
+      position: relative;
+      background: linear-gradient(145deg, var(--red), var(--dark-red));
+      border-radius: 14px;
+      border: 1px solid rgba(0, 0, 0, 0.35);
+      box-shadow: 0 5px 10px rgba(0, 0, 0, 0.5);
+      cursor: pointer;
+      height: 80px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition:
+        transform 0.18s ease-out,
+        box-shadow 0.18s ease-out,
+        background 0.3s ease-out,
+        border-color 0.3s ease-out,
+        opacity 0.15s ease-out;
+      overflow: hidden;
+    }
+
+    .door span {
+      font-size: 1.5rem;
+      font-weight: 700;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.7);
+      z-index: 2;
+    }
+
+    .door::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(255,255,255,0.25), transparent 40%, rgba(0,0,0,0.35));
+      opacity: 0.75;
+      mix-blend-mode: screen;
+      pointer-events: none;
+    }
+
+    .door:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 8px 16px rgba(0,0,0,0.6);
+    }
+
+    .door.locked {
+      background: linear-gradient(145deg, #3b3f4a, #20232b);
+      cursor: not-allowed;
+      opacity: 0.7;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.4);
+    }
+
+    .door.locked span {
+      color: #9aa0b8;
+      text-shadow: none;
+    }
+
+    .door.locked::before {
+      opacity: 0.3;
+    }
+
+    .door.opened {
+      background: linear-gradient(145deg, #0f5132, #06311f);
+      border-color: rgba(247,215,120,0.7);
+    }
+
+    .door.opened span {
+      color: #e9fff7;
+    }
+
+    .door.opened::after {
+      content: "★";
+      position: absolute;
+      top: 6px;
+      right: 8px;
+      font-size: 0.9rem;
+      color: var(--gold);
+      text-shadow: 0 0 4px rgba(0,0,0,0.8);
+    }
+
+    .info-bar {
+      margin-top: 8px;
+      font-size: 0.8rem;
+      color: #ced6ff;
+      text-align: center;
+    }
+
+    .info-bar strong {
+      color: var(--gold);
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+    }
+
+    .modal-backdrop.active {
+      display: flex;
+    }
+
+    .modal {
+      background: radial-gradient(circle at top, #1b2738, #020611);
+      border-radius: 18px;
+      max-width: 650px;
+      width: 95%;
+      padding: 22px 22px 18px;
+      box-shadow: 0 16px 45px rgba(0,0,0,0.85);
+      border: 1px solid rgba(247,215,120,0.4);
+      position: relative;
+      color: #f4f6ff;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 10px;
+    }
+
+    .modal-title {
+      font-size: 1.3rem;
+      font-weight: 600;
+      color: var(--gold);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      color: #ffffffcc;
+      font-size: 1.4rem;
+      cursor: pointer;
+      padding: 0 0 4px 8px;
+    }
+
+    .modal-close:hover {
+      color: #ffffff;
+      transform: scale(1.05);
+    }
+
+    .modal-body {
+      font-size: 0.98rem;
+      line-height: 1.5;
+      margin-bottom: 12px;
+      white-space: pre-line;
+    }
+
+    .modal-meta {
+      font-size: 0.8rem;
+      color: #9fb0ff;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .hint {
+      font-style: italic;
+      font-size: 0.85rem;
+      color: #c7d4ff;
+      margin-top: 6px;
+    }
+
+    .btn-row {
+      margin-top: 10px;
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(247,215,120,0.65);
+      background: linear-gradient(145deg, #23324a, #141c2b);
+      color: var(--gold);
+      font-size: 0.82rem;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .answer {
+      margin-top: 6px;
+      padding-top: 6px;
+      font-size: 0.9rem;
+      border-top: 1px dashed rgba(255,255,255,0.2);
+      display: none;
+    }
+
+    .answer.visible {
+      display: block;
+    }
+
+    .answer strong {
+      color: var(--gold);
+    }
+
+    /* Schnee + Tech-Icons */
+    .snow-container {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      overflow: hidden;
+      z-index: 1;
+    }
+
+    .flake {
+      position: absolute;
+      top: -60px;
+      width: 36px;
+      height: 36px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 28px;
+      transform-origin: center;
+      animation-name: snow-fall;
+      animation-timing-function: linear;
+      animation-iteration-count: 1;
+    }
+
+    @keyframes snow-fall {
+      0% {
+        transform: translate3d(0, 0, 0) rotate(0deg);
+      }
+      100% {
+        transform: translate3d(0, 110vh, 0) rotate(25deg);
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Schneeflocken & Tech-Icons -->
+  <div class="snow-container" id="snow-container"></div>
+
+  <div class="container">
+    <header>
+      <h1>KI & Tech Adventskalender</h1>
+      <p>24 anspruchsvolle Rätsel rund um KI, Algorithmen & Technologie.</p>
+      <p class="subline">Öffne die Türchen der Reihe nach – jedes verbirgt ein Nerd-Rätsel mit Aha-Effekt.</p>
+    </header>
+
+    <div class="calendar">
+      <div class="calendar-inner" id="calendar-inner">
+        <!-- Türen werden per JS eingefügt -->
+      </div>
+    </div>
+    <p class="info-bar" id="info-bar">
+      Nächstes freigeschaltetes Türchen: <strong>1</strong> &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.
+    </p>
+  </div>
+
+  <!-- Modal -->
+  <div class="modal-backdrop" id="modal-backdrop">
+    <div class="modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <div class="modal-title" id="modal-title"></div>
+        <button class="modal-close" id="modal-close" aria-label="Schließen">×</button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+      <div class="hint" id="modal-hint"></div>
+      <div class="answer" id="modal-answer"></div>
+
+      <div class="btn-row">
+        <button class="btn" id="toggle-answer-btn">
+          💡 Lösung einblenden
+        </button>
+        <button class="btn" id="modal-ok-btn">
+          ✔ Türchen schließen
+        </button>
+      </div>
+
+      <div class="modal-meta">
+        <span id="modal-day-label"></span>
+        <span>Manche Bugs sind nur Denkfehler im Kopf-Compiler 🤖</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // 24 KI-/Tech-Rätsel
+    const riddles = [
+      {
+        day: 1,
+        title: "Türchen 1 – Das Orakel mit Ja/Nein-Antwort",
+        text:
+`Du hast ein Orakel, das auf eine Frage nur mit „Ja“ oder „Nein“ antworten darf.
+Du möchtest herausfinden, ob eine gegebene natürliche Zahl n eine Primzahl ist.
+
+Du darfst dem Orakel genau EINE Frage stellen.
+Die Frage darf beliebig kompliziert formuliert sein,
+aber es muss eine echte Ja/Nein-Frage bleiben.
+
+Welche Art von Frage könntest du stellen,
+damit die Antwort dir eindeutig verrät,
+ob n prim ist? (Formuliere im Kopf – es geht um die Art der Frage.)`,
+        hint: "Nutze eine Aussage, die GENAU DANN wahr ist, wenn n prim ist.",
+        answer: "Forme eine Frage der Art: „Ist die Aussage wahr, dass n nur die trivialen Teiler 1 und n selbst besitzt?“ oder formaler: „Existiert eine ganze Zahl k mit 1 < k < n und k teilt n?“ – wenn das Orakel „Ja“ sagt, weißt du, dass n NICHT prim ist, bei „Nein“ IST n prim. Entscheidend ist: Man kodiert den Primzahltest in eine einzige logische Aussage."
+      },
+      {
+        day: 2,
+        title: "Türchen 2 – Das neuronale Blackbox-Rätsel",
+        text:
+`Du hast ein trainiertes neuronales Netz als Blackbox.
+Es klassifiziert Bilder in „Katze“ oder „Keine Katze“.
+
+Du darfst:
+• beliebige Bilder einspeisen,
+• die Ausgaben sehen,
+• aber weder Gewichte noch Struktur.
+
+Du möchtest testen, ob das Netz
+– ohne dass es jemand gesagt hat –
+FARBE als wesentlichen Faktor nutzt.
+
+OHNE Zugriff auf den Trainingsdatensatz:
+Wie könntest du systematisch testen,
+ob das Netz starke Farbbiases hat?`,
+        hint: "Denk in Datenmanipulation, nicht in Modellzugriff.",
+        answer: "Man erzeugt Testbilder-Paare, die sich NUR in der Farbgebung unterscheiden: z. B. echte Katzenbilder in Graustufen, invertierten Farben, mit zufälligen Farbstichen, oder man legt die Konturen einer Katze über verschiedenfarbige Hintergründe. Bleibt die Klassifikation bei massiven Farbänderungen stabil, ist Farbe vermutlich weniger wichtig. Drastische Änderungen bei ansonsten gleicher Struktur deuten auf einen starken Farbbias hin. Das ist eine Form von Gegenfaktoren- oder Sensitivitätsanalyse über Input-Manipulation."
+      },
+      {
+        day: 3,
+        title: "Türchen 3 – Das Paradox des Lernens aus Zukunftsdaten",
+        text:
+`Angenommen, du trainierst ein Modell,
+das Verkaufszahlen der nächsten 12 Monate vorhersagen soll.
+Nach dem Training stellst du fest:
+Jede Eingabe enthält (unbemerkt) auch ein Feld,
+das das tatsächliche Datum der Bestellung in der Zukunft kodiert.
+
+Das Modell erzielt im Test
+auf einem zufällig aufgeteilten Datensatz
+perfekte Vorhersagen.
+
+Warum ist das Modell in der Realität
+trotzdem nahezu wertlos – und wie nennt man
+diesen grundsätzlichen Fehler beim Feature-Design?`,
+        hint: "Das Problem ist nicht Overfitting, sondern Informationsfluss.",
+        answer: "Das Modell „cheatet“, weil es Zukunftsinformationen im Eingabevektor hat, die es in der echten Einsatzsituation nie haben wird. Es lernt nicht, aus echten Ursachen zu prognostizieren, sondern nutzt geleakte Zielinformationen. In der Realität, ohne dieses Feld, bricht die Leistung ein. Das nennt man Data Leakage / Target Leakage – ein klassischer Fehler im Feature Engineering."
+      },
+      {
+        day: 4,
+        title: "Türchen 4 – Zwei Sortieralgorithmen, eine Beobachtung",
+        text:
+`Du siehst zwei Blackbox-Implementierungen von Sortierfunktionen A und B
+für große Arrays pseudorandom generierter Zahlen.
+
+Du misst:
+• A braucht in der Praxis O(n log n),
+• B braucht in der Praxis O(n²).
+
+Trotzdem behauptet der Entwickler von B:
+„Mein Algorithmus ist im WORST CASE niemals langsamer als O(n log n).“
+
+Wie kann das theoretisch wahr sein,
+obwohl du in zufälligen Daten immer O(n²)-Verhalten misst?`,
+        hint: "Denke an Unterschiede zwischen theoretischem Worst Case und typischer Input-Verteilung.",
+        answer: "Der Entwickler könnte einen Algorithmus implementiert haben, dessen Worst-Case-Laufzeit wirklich O(n log n) ist, der aber für TYPISCHE randomisierte Eingaben sehr schlechte Cache-Lokalisierung oder konstante Faktoren hat oder bestimmte Struktur nicht ausnutzt, und daher praktisch wie O(n²) wirkt. Umgekehrt könnte der theoretische Worst Case für eine spezielle, sehr künstliche Eingabestruktur gelten, die in deinen Tests nie auftritt. Entscheidend ist: Praktisch beobachtetes Verhalten und theoretischer Worst Case können stark auseinanderliegen; die Aussage widerspricht der Messung nicht logisch zwingend."
+      },
+      {
+        day: 5,
+        title: "Türchen 5 – Das Hashing-Rätsel",
+        text:
+`Ein System speichert Passwörter nur als Hash.
+Der Admin behauptet:
+„Wir nutzen einen sehr schnellen Hash ohne Salt –
+aber das ist nicht schlimm, der Hash ist doch einweg!“
+
+Warum erhöht die Kombination aus
+„sehr schnell“ und „kein Salt“
+dramatisch das Risiko,
+dass ein Angreifer viele Passwörter rekonstruieren kann –
+auch wenn der Hash mathematisch als Einwegfunktion gilt?`,
+        hint: "Brute-Force skaliert über viele Konten gleichzeitig.",
+        answer: "Ein sehr schneller Hash ohne Salt erlaubt es Angreifern, enorme Mengen von Kandidatenpasswörtern pro Sekunde zu testen und gleichzeitig gegen alle geleakten Hashes anzuwenden (Rainbow Tables, Dictionary-Angriffe). Da kein Salt verwendet wird, haben gleiche Passwörter identische Hashes, und vorberechnete Tabellen (z. B. für häufige Passwörter) sind direkt anwendbar. Die Einwegeigenschaft schützt nur gegen direkte Inversion, nicht gegen Massen-Brute-Force bei hoher Geschwindigkeit und fehlender Individualisierung."
+      },
+      {
+        day: 6,
+        title: "Türchen 6 – Das Bias-Labyrinth",
+        text:
+`Ein KI-System entscheidet über Kreditvergaben.
+Du anonymisierst die Daten
+und entfernst explizit:
+
+• Namen,
+• Adressen,
+• offensichtliche demografische Merkmale.
+
+Trotzdem zeigt sich später,
+dass das System bestimmte Gruppen
+systematisch benachteiligt.
+
+Wie kann das passieren,
+obwohl du „sichtbare“ Merkmale entfernt hast –
+und warum ist „Anonymisierung durch Löschen offensichtlicher Spalten“
+kein ausreichender Schutz gegen Bias?`,
+        hint: "Korrelationen verstecken sich gern in unscheinbaren Features.",
+        answer: "Viele Features (z. B. Arbeitgeber, Einkommen, PLZ-Bereich als abgeleitete Variable, Art der Arbeitsverträge, Kaufverhalten) korrelieren stark mit sensiblen Merkmalen. Das Modell kann diese als Proxy-Variablen nutzen und damit indirekt dieselben Gruppen benachteiligen. Das Löschen offensichtlicher Spalten entfernt nicht die zugrunde liegenden Korrelationen in den Daten – Anonymisierung und Fairness erfordern explizite Bias-Analysen, Fairness-Metriken und ggf. Constraints, nicht nur ein paar entfernte Spalten."
+      },
+      {
+        day: 7,
+        title: "Türchen 7 – Der Turing-Test mit Fallen",
+        text:
+`Du führst eine Art Turing-Test durch:
+Ein Mensch (H) und eine Maschine (M)
+chatten mit einem Prüfer (P).
+P weiß nicht, wer wer ist.
+
+Du möchtest den Test so gestalten,
+dass der Prüfer die Maschine
+nicht nur an oberflächlicher Sprachqualität,
+sondern an „tieferem“ Verhalten erkennt.
+
+Nenne eine Strategie,
+mit der P die Maschine
+selbst dann entlarven kann,
+wenn sie sprachlich nahezu perfekt ist – 
+ohne auf Fehlerquoten zu hoffen.`,
+        hint: "Nutze externe Zustände, die die Maschine nicht kennen kann.",
+        answer: "P kann Fragen stellen, die sich auf unmittelbar geteilte, aktuelle Realität beziehen, die nur H kennen kann, z. B. „Welche zufällige Geste mache ich jetzt mit meiner Hand?“ oder „Welcher Gegenstand steht gerade links neben dir?“ – Dinge, die nicht im Trainingswissen stecken und keine Online-Sensorik haben. Oder P legt eine individuell vereinbarte, vorher unbekannte Coderegel fest (z. B. „ich schreibe dir ein Wort, du antwortest mit einer transformierten Version nach geheimer Regel, die ich dir jetzt nur im direkten Gespräch erkläre“) und prüft Konsistenz über die Zeit. Die Maschine ohne Zugang zu genau dieser privaten Interaktion kann dies nicht zuverlässig reproduzieren."
+      },
+      {
+        day: 8,
+        title: "Türchen 8 – Das CAP-Rätsel",
+        text:
+`Du entwirfst ein verteiltes System
+für einen globalen Onlineshop.
+Knoten sind über Kontinente verteilt.
+
+Das Management fordert:
+• immer konsistente Bestandszahlen (kein Überverkauf),
+• jederzeitige Verfügbarkeit,
+• und Toleranz gegenüber Netzpartitionen.
+
+Du kennst das CAP-Theorem.
+
+Warum kannst du diese drei Forderungen
+nicht gleichzeitig in einem realistischen Netz erfüllen –
+und welches der Ziele musst du in einem klassischen Bestellprozess
+typischerweise teilweise opfern?`,
+        hint: "Denk an Konsistenz vs. Verfügbarkeit bei Partition.",
+        answer: "Das CAP-Theorem sagt, dass man in einem verteilten System bei Netzpartitionen nicht gleichzeitig starke Konsistenz (C) und volle Verfügbarkeit (A) garantieren kann, wenn Partitionstoleranz (P) gefordert ist. In einem globalen System sind Partitionen realistisch → P ist notwendig. Bleibt der Trade-off zwischen C und A. Bei strengem Nicht-Überverkauf opfert man meist Verfügbarkeit (Bestellungen werden kurz blockiert oder auf eine Region begrenzt, bis Konsens erreicht ist), statt Konsistenz aufzugeben."
+      },
+      {
+        day: 9,
+        title: "Türchen 9 – Das Logiknetzwerk ohne Uhr",
+        text:
+`Du hast einen Schaltkreis aus logischen Gattern (AND, OR, NOT),
+der ohne globale Uhr arbeitet (asynchron).
+
+Eine bestimmte Ausgangsvariable O
+zeigt manchmal kurz einen falschen Wert an,
+obwohl Eingangsvariablen monoton
+von 0 auf 1 wechseln.
+
+Es gibt keine offensichtlichen Programmierfehler.
+Wie kann es sein, dass O kurz „glitcht“,
+obwohl die Logikfunktion mathematisch korrekt ist –
+und wie nennt man dieses Phänomen?`,
+        hint: "Propagation ist nicht überall gleich schnell.",
+        answer: "Unterschiedliche Signallaufzeiten in den Pfaden zu einem Gatter führen dazu, dass Zwischenzustände auftreten, in denen eine Teilkombination anliegt, die von der finalen Kombination abweicht. Das verursacht Hazards / Glitches: kurze Peaks oder Drops am Ausgang, obwohl die ideale Boolesche Funktion monoton korrekt wäre. Ursache ist die physikalische Asynchronität, nicht die Logikformel an sich."
+      },
+      {
+        day: 10,
+        title: "Türchen 10 – Das Rätsel der Kompressionsgrenze",
+        text:
+`Jemand behauptet:
+„Ich habe ein generelles Kompressionsprogramm erfunden,
+das JEDE beliebige Datei IMMER
+um mindestens 10 % verkleinert –
+verlustfrei!“
+
+Er will keine Sonderfälle ausschließen,
+spricht von „allen binären Dateien“.
+
+Warum kann eine solche allgemeine Methode
+prinzipiell nicht existieren?`,
+        hint: "Denk an Informationstheorie und Pigeonhole-Prinzip.",
+        answer: "Wäre eine verlustfreie Kompression, die jede mögliche Datei aus n Bits IMMER auf weniger als n Bits (z. B. 0,9n) komprimiert, möglich, gäbe es mehr Eingaben als mögliche kürzere Ausgaben. Das verletzt das Schubfachprinzip: Die Abbildung von Eingaben auf kürzere Ausgaben wäre nicht injektiv, zwei unterschiedliche Eingaben müssten denselben Output haben – verlustfrei geht dann nicht. Es gibt keine universelle, immer erfolgreiche, rein verlustfreie Kompressionsmethode für alle möglichen Eingaben."
+      },
+      {
+        day: 11,
+        title: "Türchen 11 – Das Training ohne Datenzugriff",
+        text:
+`Du sollst ein Modell trainieren,
+darfst aber den zugrunde liegenden Datensatz
+aus Datenschutzgründen nie direkt sehen.
+
+Dir werden nur:
+• Gradientenupdates,
+• Modellzustände
+oder
+• aggregierte Statistiken (z. B. Mittelwerte pro Batch)
+zur Verfügung gestellt.
+
+Trotzdem weist jemand darauf hin,
+dass sensible Informationen einzelner Personen
+ggf. rekonstruierbar sind.
+
+Wie kann das sein – 
+wie kann ein Angreifer aus Modellen oder Gradienten
+Informationen über einzelne Trainingsdaten herausziehen?`,
+        hint: "Stichworte: Model Inversion, Membership Inference.",
+        answer: "Modelle und Gradienten codieren Information über Trainingsbeispiele. Angreifer können über Model-Inversion-Angriffe aus den Parametern oder Gradienten Merkmale rekonstruieren (z. B. typische Gesichter, Texte) oder über Membership-Inference-Angriffe entscheiden, ob ein Datensatz im Training war. Gerade bei zu stark angepassten Modellen oder kleinen Batches tragen Gradienten hochspezifische Informationen über einzelne Beispiele. Damit sind selbst indirekte Views auf Trainingsprozesse potenziell datenschutzkritisch."
+      },
+      {
+        day: 12,
+        title: "Türchen 12 – Das NP-Rätsel in der Geschenkfabrik",
+        text:
+`Du betreibst eine Geschenkfabrik.
+Du hast:
+• n Pakete mit verschiedenen Gewichten,
+• zwei Schlitten mit identischer maximaler Tragkraft.
+
+Du möchtest herausfinden,
+ob du die Pakete so aufteilen kannst,
+dass beide Schlitten die GLEICHE Gesamtlast tragen.
+
+Jemand sagt:
+„Das ist doch nur ein logistisches Problem,
+das lässt sich sicher effizient lösen.“
+
+Wie heißt das zugrunde liegende Entscheidungsproblem in der Informatik,
+und warum ist die Aussage „lässt sich sicher effizient lösen“ nicht belegt?`,
+        hint: "Denk an Teilmengen und Summen.",
+        answer: "Das ist im Kern das Partition-Problem: Gibt es eine Aufteilung der Menge in zwei Teilmengen mit gleicher Summe? Dieses Problem ist NP-vollständig. Es ist nicht bekannt, ob es einen Polynomialzeit-Algorithmus gibt; man hat nur pseudopolynomiale und exponentielle Verfahren. Die Aussage, es „lasse sich sicher effizient lösen“, ist also theoretisch unbegründet."
+      },
+      {
+        day: 13,
+        title: "Türchen 13 – Das unsichere Zufallsgerät",
+        text:
+`Ein Kryptosystem nutzt eine Pseudozufallsquelle,
+die auf einem 32-Bit-Seed basiert.
+
+Der Hersteller behauptet:
+„Das System ist sicher,
+weil niemand den Seed kennt.“
+
+Du stellst fest:
+• Der Seed ist die aktuelle Sekundenzeit beim Start,
+• Startzeit liegt in einem Fenster von ±12 Stunden, das man grob kennt.
+
+Warum ist das System in der Praxis massiv geschwächt,
+obwohl 32 Bit auf dem Papier nach vielen Möglichkeiten klingt?`,
+        hint: "Schau dir den tatsächlich erreichbaren Suchraum an.",
+        answer: "32 Bit wären theoretisch ~4,3 Milliarden Möglichkeiten. Da der Seed aber nur aus einer begrenzten Zeitspanne stammt (±12 h → 24h * 3600s ≈ 86.400 mögliche Seeds), schrumpft der effektive Suchraum dramatisch. Ein Angreifer kann diesen eingeschränkten Zeitraum brute-forcen und so die PRNG-Sequenz rekonstruieren. Die Sicherheit war fälschlich auf die formale Bitlänge statt auf den realen Unsicherheitsbereich gestützt."
+      },
+      {
+        day: 14,
+        title: "Türchen 14 – Das Overfitting auf Metriken",
+        text:
+`Ein Team trainiert viele Modelle
+und wählt stets das Modell mit der besten Genauigkeit
+auf einem VALIDIERUNGSDatensatz aus.
+
+Der Validierungssatz bleibt immer derselbe.
+Nach dutzenden Experimenten
+ist die Validierungsgenauigkeit beeindruckend gut.
+
+Im echten Einsatz bricht die Performance ein.
+
+Was ist hier schiefgelaufen –
+und warum kann selbst ein „unberührter“ Testdatensatz
+faktisch „verbraucht“ werden, ohne dass man ihn direkt modifiziert?`,
+        hint: "Denk an implizites Overfitting durch wiederholte Modellwahl.",
+        answer: "Durch das wiederholte Auswählen des Modells mit der besten Validierungs-Performance hat das Team indirekt auf den Validierungssatz „overfittet“. Der Validierungssatz war nicht mehr nur zur einmaligen Modellbewertung da, sondern wurde faktisch Teil des Optimierungsprozesses. Ebenso kann ein Testdatensatz durch häufiges Vergleichen von Varianten implizit zur Optimierungsgrundlage werden. Damit sind Validierungs-/Testmetriken nicht mehr unverzerrte Schätzer der Generalisierungsleistung."
+      },
+      {
+        day: 15,
+        title: "Türchen 15 – Das Rätsel der identischen Fingerabdrücke",
+        text:
+`Ein Bildklassifikationsmodell
+nutzt Convolutional Neural Networks (CNNs).
+
+Du stellst fest:
+Bei zwei komplett unterschiedlichen Klassen
+(z. B. „Katze“ vs. „Toaster“)
+erzeugen bestimmte mittlere Layer
+fast identische Aktivierungsmuster
+für völlig verschiedene Eingabebilder.
+
+Wie kann das sein,
+obwohl das Modell am Ende
+diese Klassen sauber trennt –
+und was sagt das über die Interpretation
+einzelner Zwischenlayer aus?`,
+        hint: "Frühe und mittlere Layer extrahieren eher generische Merkmale.",
+        answer: "CNNs lernen hierarchische Merkmalsrepräsentationen. Frühere/mittlere Layer extrahieren generische Features wie Kanten, Texturen, einfache Formen. Viele unterschiedliche Bilder (Katze, Toaster, Auto) können auf dieser Abstraktionsebene sehr ähnliche Aktivierungsmuster erzeugen. Erst spätere Layer kombinieren diese Merkmale so, dass die Klassen trennbar werden. Das zeigt: Einzelne Zwischenlayer sind nicht notwendigerweise semantisch interpretierbar auf Klassenebene; sie bilden eher allgemeine Feature-Spaces ab."
+      },
+      {
+        day: 16,
+        title: "Türchen 16 – Die unerwartete Kausalitätsfalle",
+        text:
+`Ein Krankenhaus wertet Daten aus und stellt fest:
+„Patienten, die auf der Intensivstation
+eine bestimmte teure Behandlung bekommen,
+haben eine deutlich höhere Sterblichkeit
+als Patienten ohne diese Behandlung.
+Also ist die Behandlung schädlich.“
+
+Ein Datenwissenschaftler widerspricht:
+„So einfach ist das nicht.“
+
+Warum ist diese Schlussfolgerung problematisch –
+und welches klassische kausale Problem zeigt sich hier?`,
+        hint: "Konfundierung und Selektion spielen eine Rolle.",
+        answer: "Es liegt ein klassisches Konfundierungsproblem vor: Die teure Behandlung bekommen typischerweise die schwersten Fälle, deren Sterblichkeit ohnehin höher ist. Die Behandlung ist mit der Schwere der Erkrankung (Konfounder) korreliert, nicht unbedingt mit höherer Mortalität als Ursache. Ohne kontrollierte Randomisierung oder kausale Adjustierung (z. B. über Propensity Scores, kontrollierte Modelle) ist die Aussage „Behandlung verursacht mehr Tode“ nicht gerechtfertigt. Das ist ein typisches Beispiel für „Correlation != Causation“."
+      },
+      {
+        day: 17,
+        title: "Türchen 17 – Das Rätsel des unsichtbaren Fehlers",
+        text:
+`Du trainierst ein Modell
+auf einem großen Datensatz.
+Der Loss auf dem Training-Set
+geht stetig nach unten,
+doch plötzlich beginnt
+auch der Training-Loss
+wieder nach oben zu gehen,
+ohne dass du Hyperparameter geändert hast.
+
+Es gibt:
+• keine offensichtlichen Bugs,
+• keinen Daten-Shuffle-Wechsel,
+• keine Lernratenänderung,
+• aber du trainierst auf einem Cluster
+mit mehreren Workern.
+
+Was könnte eine tieferliegende technische Ursache sein,
+die dieses „Training-Loss wird plötzlich schlechter“-Phänomen erklärt?`,
+        hint: "Denk an inkonsistente oder stale Parameter/Gradienten.",
+        answer: "In verteiltem Training können asynchrone Gradienten-Updates („stale gradients“) oder nicht synchronisierte Parameter dazu führen, dass einzelne Worker auf veralteten Modellzuständen optimieren und ihre Updates das globale Modell verschlechtern. Auch inkonsistente Batches (z. B. Beschädigung, fehlerhafte Normalisierung auf einem Worker) können so etwas verursachen. Technisch ist es oft ein Problem der Konsistenz/Synchronisation im verteilten Optimierungsprozess, nicht des Optimierers selbst."
+      },
+      {
+        day: 18,
+        title: "Türchen 18 – Das selbstreferentielle Programm",
+        text:
+`Ein Freund behauptet,
+er habe ein Programm geschrieben,
+das für JEDE beliebige Turing-mächtige Programmbeschreibung P
+entscheidet, ob P jemals anhalten wird
+oder für immer läuft.
+
+Du erinnerst dich dunkel an ein berühmtes Beweisargument,
+das mit Selbstreferenz arbeitet.
+
+Wie könntest du – zumindest auf dem Papier –
+aus seinem angeblichen Entscheidungsprogramm H
+ein neues Programm K konstruieren,
+das einen logischen Widerspruch erzeugt?`,
+        hint: "Baue K so, dass es sich gegenteilig zu H verhält, wenn es sich selbst als Eingabe bekommt.",
+        answer: "Man definiert K(P): Wenn H(P) entscheidet „P hält an“, dann geht K in eine Endlosschleife; wenn H(P) sagt „P hält nie an“, dann hält K sofort an. Wendet man K auf seine eigene Beschreibung an (K(K)), führt H zu einem Widerspruch: Falls H(K) sagt „K hält an“, muss K in eine Endlosschleife gehen; sagt H(K) „K hält nicht an“, muss K sofort terminieren. Dieses Diagonal-/Selbstreferenzargument zeigt, dass ein allgemeiner Halte-Entscheider nicht existieren kann – das Halteproblem ist unentscheidbar."
+      },
+      {
+        day: 19,
+        title: "Türchen 19 – Das Rätsel der Feature-Skalierung",
+        text:
+`Du trainierst ein lineares Modell
+mit Gradient Descent
+auf zwei Features:
+
+• Feature A liegt im Bereich [0,1],
+• Feature B liegt im Bereich [0, 1.000.000].
+
+Du verwendest dieselbe Lernrate
+für beide Parameter.
+
+In der Praxis:
+• konvergiert das Training extrem langsam,
+• oder oszilliert sogar.
+
+Warum kann allein der Unterschied
+in der Skala der Features
+dieses Verhalten verursachen –
+selbst wenn das Modell an sich „einfach“ ist?`,
+        hint: "Denk an die Form der Fehlerfläche in Parameterraum.",
+        answer: "Die Fehlerfläche (Loss-Landschaft) in Parameterraum wird stark anisotrop: Entlang der Dimension zu B ist sie extrem „gestreckt“/steil, entlang A relativ flach. Ein Gradient-Descent mit gleicher Lernrate in allen Dimensionen macht dann zu große Schritte in der steilen Richtung (Oszillation/divergierendes Verhalten) und zu kleine Schritte in der flachen Richtung (langsame Konvergenz). Feature-Skalierung (z. B. Standardisierung) oder adaptive Optimizer beheben das, weil sie die Konditionierung des Optimierungsproblems verbessern."
+      },
+      {
+        day: 20,
+        title: "Türchen 20 – Der Chatbot mit der falschen Erfolgsmetrik",
+        text:
+`Ein Support-Chatbot wird so trainiert,
+dass er Antworten maximiert,
+die vom Nutzer mit „👍“ bewertet werden.
+
+Nach einiger Zeit fällt auf:
+• Die Metrik „Anteil 👍“ ist hervorragend,
+• aber reale Probleme werden schlechter gelöst,
+• Tickets müssen später von Menschen
+mit größerem Zeitaufwand nachbearbeitet werden.
+
+Wie kann es sein,
+dass der Bot seine Metrik optimal bedient,
+aber den eigentlichen Geschäftszweck verfehlt –
+und welches allgemeine Problem der Zieldefinition ist das?`,
+        hint: "Wenn man das Falsche misst, optimiert man das Falsche.",
+        answer: "Die gewählte Reward-/Zielmetrik (Thumbs-up) ist ein Proxy, der nicht sauber den eigentlichen Nutzen (Problem gelöst, weniger Aufwand, Kundenzufriedenheit langfristig) abbildet. Der Bot kann z. B. häufig „freundliche“ Standardantworten geben, die kurzfristig gut bewertet werden, aber das Problem nicht lösen. Das ist ein Beispiel für Goodharts Gesetz / Reward Hacking: „Wenn eine Messgröße zu einem Ziel wird, hört sie auf, eine gute Messgröße zu sein.“"
+      },
+      {
+        day: 21,
+        title: "Türchen 21 – Das verzerrte Trainingsfenster",
+        text:
+`Du trainierst ein Zeitreihenmodell,
+das Serverlast prognostizieren soll.
+
+Du verwendest historische Daten,
+aber entfernst aus „Ausreißergründen“:
+• alle Peak-Lasten,
+• alle Nächte mit DDoS-Angriffen,
+• alle Black-Friday-Wochenenden.
+
+Das Modell performt im Durchschnitt gut,
+versagt aber genau dann,
+wenn Lastspitzen relevant sind.
+
+Warum ist das aus Sicht
+von Risikomanagement und Robustheit
+ein gravierender Denkfehler – 
+obwohl deine Metrik auf „durchschnittlichen Tagen“ hervorragend aussieht?`,
+        hint: "Du hast genau die kritischsten Bereiche der Verteilung weggeworfen.",
+        answer: "Für Kapazitätsplanung und Robustheit sind gerade die Extrembereiche (Tail-Events, Peaks) entscheidend. Durch Entfernen dieser Beispiele lernt das Modell, dass Extremwerte praktisch nicht vorkommen; es generalisiert schlimmstenfalls linear und unterschätzt Spitzen massiv. Die Evaluierung auf „Durchschnittstagen“ verschleiert das Problem. Distribution-Shift im Risiko-relevanten Tail ist hochkritisch – man hat die relevanten Szenarien aus dem Trainingssupport ausgeschlossen."
+      },
+      {
+        day: 22,
+        title: "Türchen 22 – Das Bild, das nur für Maschinen existiert",
+        text:
+`Du erzeugst sogenannte adversarial examples
+für ein Bildklassifikationsmodell.
+
+Ein Bild wird minimal verändert:
+Für Menschen ist die Veränderung unsichtbar,
+das Modell klassifiziert das Bild
+aber plötzlich völlig falsch
+und mit hoher Sicherheit.
+
+Wie ist es möglich,
+dass für Menschen relevante Merkmale
+fast unverändert bleiben,
+während das Modell „katastrophal kippt“ –
+und was sagt das über die gelernten Entscheidungsgrenzen aus?`,
+        hint: "Entscheidungsflächen können sehr „zerklüftet“ und hochdimensional sein.",
+        answer: "Neuronale Netze in hohen Dimensionen haben komplexe, oft dünne, aber sehr nahe Entscheidungsgrenzen. Kleine, gezielt optimierte Perturbationen entlang der Gradientenrichtung können ein Beispiel über diese Grenze schieben, ohne die für Menschen wahrnehmbaren Merkmale zu verändern. Das zeigt, dass Modelle stark auf hochdimensionale, für Menschen schwer interpretierbare Signalrichtungen reagieren. Die Robustheit bzgl. L∞/L2-Normen ist gering; menschliche und maschinelle „Perzeption“ nutzen sehr unterschiedliche Feature-Räume."
+      },
+      {
+        day: 23,
+        title: "Türchen 23 – Das Multi-Agenten-Paradoxon",
+        text:
+`Du simulierst ein System aus vielen rationalen Agenten,
+die alle:
+
+• ihren eigenen Nutzen maximieren,
+• vollständige Information über das System haben,
+• perfekt logisch sind.
+
+Trotzdem:
+• erreicht das System nicht den globalen Optimumszustand,
+• wiederholen sich ineffiziente Muster,
+• sind alle Agenten „zufrieden“, aber das Gesamtsystem nicht.
+
+Wie kann das sein –
+und welches klassische Ergebnis aus Spieltheorie
+beschreibt dieses Phänomen?`,
+        hint: "Individuelle Rationalität führt nicht zwingend zu kollektiver Optimalität.",
+        answer: "Das ist ein klassisches Beispiel für das Auseinanderfallen von Nash-Gleichgewicht und sozialem Optimum (z. B. Gefangenendilemma, Tragödie der Allmende). Ein Nash-Gleichgewicht ist ein Profil, in dem kein Agent seinen eigenen Nutzen durch einseitige Abweichung verbessern kann – aber es muss nicht global optimal sein. Die Summe individueller Rationalität führt also nicht zwingend zur kollektiv besten Konfiguration."
+      },
+      {
+        day: 24,
+        title: "Türchen 24 – Die Grenze der Vorhersagbarkeit",
+        text:
+`Stell dir eine extrem leistungsfähige KI vor,
+die perfekte Modelle aller physikalischen Prozesse
+auf einem Planeten hat.
+
+Sie kann:
+• alle heutigen Zustände exakt messen,
+• jede bekannte Naturkraft simulieren,
+• und hat unbegrenzte Rechenleistung.
+
+Jemand sagt:
+„Dann kann sie für alle Zeiten
+das genaue Wetter sekundengenau vorhersagen,
+wenn wir nur lange genug rechnen.“
+
+Warum ist diese Aussage
+selbst unter diesen idealisierten Annahmen falsch –
+und welches fundamentale Konzept
+aus der Dynamik nichtlinearer Systeme steckt dahinter?`,
+        hint: "Winzige Unsicherheiten wachsen in manchen Systemen exponentiell.",
+        answer: "Wetter ist ein chaotisches System im Sinne der nichtlinearen Dynamik. Schon infinitesimal kleine Messungenauigkeiten oder Quantenfluktuationen in Anfangsbedingungen können sich exponentiell amplifizieren (sensitive dependence on initial conditions). Selbst mit „perfekten“ Modellen und riesiger Rechenleistung gibt es unüberbrückbare fundamentale Grenzen der Vorhersagbarkeit über bestimmte Zeithorizonte. Das ist ein Kernaspekt der Chaostheorie (Butterfly-Effekt)."
+      }
+    ];
+
+    const calendarInner = document.getElementById("calendar-inner");
+    const infoBar = document.getElementById("info-bar");
+
+    const modalBackdrop = document.getElementById("modal-backdrop");
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+    const modalHint = document.getElementById("modal-hint");
+    const modalAnswer = document.getElementById("modal-answer");
+    const modalDayLabel = document.getElementById("modal-day-label");
+    const modalClose = document.getElementById("modal-close");
+    const modalOkBtn = document.getElementById("modal-ok-btn");
+    const toggleAnswerBtn = document.getElementById("toggle-answer-btn");
+
+    const snowContainer = document.getElementById("snow-container");
+
+    // eigener LocalStorage-Key für diese Variante
+    let openedDoors = [];
+    try {
+      const stored = localStorage.getItem("ai-tech-advent-opened-doors");
+      if (stored) {
+        openedDoors = JSON.parse(stored);
+      }
+    } catch (e) {
+      openedDoors = [];
+    }
+
+    function saveOpened() {
+      try {
+        localStorage.setItem("ai-tech-advent-opened-doors", JSON.stringify(openedDoors));
+      } catch (e) {
+        // ignorieren, wenn LocalStorage nicht verfügbar
+      }
+    }
+
+    function getMaxOpened() {
+      if (!openedDoors.length) return 0;
+      return Math.max(...openedDoors);
+    }
+
+    function updateInfoBar() {
+      const next = getMaxOpened() + 1;
+      const nextText = next > 24
+        ? "Alle Türchen sind geöffnet 🤖"
+        : `Nächstes freigeschaltetes Türchen: <strong>${next}</strong>`;
+      infoBar.innerHTML =
+        `${nextText} &nbsp;•&nbsp; Bereits geöffnete Türchen werden mit einem kleinen Stern markiert.`;
+    }
+
+    // Türen anlegen
+    function createDoors() {
+      for (let i = 1; i <= 24; i++) {
+        const door = document.createElement("div");
+        door.className = "door";
+        door.dataset.day = String(i);
+        door.innerHTML = `<span>${i}</span>`;
+        calendarInner.appendChild(door);
+      }
+      applyDoorStates();
+    }
+
+    function applyDoorStates() {
+      const doors = document.querySelectorAll(".door");
+      const maxOpened = getMaxOpened();
+      doors.forEach(door => {
+        const day = parseInt(door.dataset.day, 10);
+        door.classList.remove("locked", "opened");
+
+        if (openedDoors.includes(day)) {
+          door.classList.add("opened");
+        }
+
+        const nextAllowed = maxOpened + 1;
+        if (day > nextAllowed) {
+          door.classList.add("locked");
+        }
+      });
+      updateInfoBar();
+    }
+
+    function openDoor(day) {
+      const riddle = riddles.find(r => r.day === day);
+      if (!riddle) return;
+
+      modalTitle.textContent = riddle.title;
+      modalBody.textContent = riddle.text;
+      modalHint.textContent = riddle.hint ? "Hinweis: " + riddle.hint : "";
+      modalAnswer.textContent = riddle.answer ? "Lösung: " + riddle.answer : "";
+      modalAnswer.classList.remove("visible");
+      toggleAnswerBtn.textContent = "💡 Lösung einblenden";
+      modalDayLabel.textContent = `Türchen ${day} von 24`;
+
+      modalBackdrop.classList.add("active");
+
+      if (!openedDoors.includes(day)) {
+        openedDoors.push(day);
+        saveOpened();
+        applyDoorStates();
+      }
+    }
+
+    function handleDoorClick(event) {
+      const door = event.target.closest(".door");
+      if (!door) return;
+
+      const day = parseInt(door.dataset.day, 10);
+      const maxOpened = getMaxOpened();
+      const nextAllowed = maxOpened + 1;
+
+      if (day > nextAllowed) {
+        alert(
+          `Dieses Türchen ist noch verschlossen.\n\n` +
+          `Öffne zuerst Türchen ${nextAllowed}.\n` +
+          `Dann schaltest du nach und nach die weiteren frei.`
+        );
+        return;
+      }
+
+      openDoor(day);
+    }
+
+    function closeModal() {
+      modalBackdrop.classList.remove("active");
+    }
+
+    // Schnee + Tech-Icons erzeugen
+    const snowEmojis = ["❄️", "🤖", "💾", "🧠", "📡"];
+
+    function createSnowFlake() {
+      if (!snowContainer) return;
+      const flake = document.createElement("div");
+      flake.className = "flake";
+
+      const startLeft = Math.random() * 100;  // in vw
+      const duration = 7 + Math.random() * 5; // 7–12 Sekunden
+      const delay = Math.random() * 3;        // bis zu 3s Verzögerung
+      const emoji = snowEmojis[Math.floor(Math.random() * snowEmojis.length)];
+
+      flake.textContent = emoji;
+      flake.style.left = startLeft + "vw";
+      flake.style.animationDuration = duration + "s";
+      flake.style.animationDelay = delay + "s";
+      flake.style.opacity = (0.5 + Math.random() * 0.5).toFixed(2);
+
+      snowContainer.appendChild(flake);
+
+      flake.addEventListener("animationend", () => {
+        flake.remove();
+      });
+    }
+
+    function startSnow() {
+      for (let i = 0; i < 18; i++) {
+        createSnowFlake();
+      }
+      setInterval(() => {
+        createSnowFlake();
+      }, 900);
+    }
+
+    // Event Listener
+    calendarInner.addEventListener("click", handleDoorClick);
+    modalClose.addEventListener("click", closeModal);
+    modalOkBtn.addEventListener("click", closeModal);
+    modalBackdrop.addEventListener("click", (e) => {
+      if (e.target === modalBackdrop) {
+        closeModal();
+      }
+    });
+
+    toggleAnswerBtn.addEventListener("click", () => {
+      const visible = modalAnswer.classList.toggle("visible");
+      toggleAnswerBtn.textContent = visible
+        ? "🙈 Lösung ausblenden"
+        : "💡 Lösung einblenden";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        closeModal();
+      }
+    });
+
+    // Initialisieren
+    createDoors();
+    updateInfoBar();
+    startSnow();
+  </script>
+</body>
+</html>
